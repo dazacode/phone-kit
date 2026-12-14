@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wallet</title>
+<style>
+  .balance { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; margin: 2px 0 0; }
+  .card { background: var(--pk-surface); border-radius: var(--pk-radius); padding: 14px var(--pk-pad); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid button { text-align: center; }
+  #status { min-height: 20px; margin-top: 14px; }
+  #status.error { color: #ff8a80; }
+</style>
+</head>
+<body>
+<main class="pk-screen">
+  <h1>Wallet</h1>
+  <div class="pk-list">
+    <div class="card">
+      <div class="pk-muted">Cash</div>
+      <div class="balance" id="wallet">…</div>
+    </div>
+    <div class="card">
+      <div class="pk-muted">Bank</div>
+      <div class="balance" id="bank">…</div>
+    </div>
+  </div>
+
+  <h2>Deposit</h2>
+  <div class="grid">
+    <button data-move="100" autofocus>$100</button>
+    <button data-move="1000">$1,000</button>
+  </div>
+
+  <h2>Withdraw</h2>
+  <div class="grid">
+    <button data-move="-100">$100</button>
+    <button data-move="-1000">$1,000</button>
+  </div>
+
+  <p id="status" class="pk-muted"></p>
+</main>
+<script>
+  const dollars = (n) => '$' + Number(n).toLocaleString('en-US');
+  const $ = (id) => document.getElementById(id);
+
+  function show(m) {
+    $('wallet').textContent = dollars(m.wallet);
+    $('bank').textContent = dollars(m.bank);
+  }
+  function say(text, error = false) {
+    $('status').textContent = text;
+    $('status').classList.toggle('error', error);
+  }
+
+  async function refresh() {
+    try { show(await phone.call('money.get')); }
+    catch (e) { say(e.message, true); }
+  }
+
+  for (const b of document.querySelectorAll('[data-move]')) {
+    b.addEventListener('click', async () => {
+      const amount = Number(b.dataset.move);
+      try {
+        show(await phone.call('money.move', amount));
+        say(amount > 0 ? `Deposited ${dollars(amount)}` : `Withdrew ${dollars(-amount)}`);
+      } catch (e) {
+        say(e.message, true);
+      }
+    });
+  }
+
+  refresh();
+  setInterval(refresh, 2000);
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "spec": 1,
+  "id": "dazacode.phone-frame-test",
+  "name": "phone-kit frame test",
+  "version": "0.0.1",
+  "description": "Spike for phone-kit: F9 swaps a new 512 x 1024 picture in every tick through VISE's picture_load/picture_release and logs frames per second, load times and pending releases to vise.log.",
+  "authors": ["dazacode"],
+  "license": "MIT OR Apache-2.0",
+  "kind": "script",
+  "framework": { "id": "vise", "version": ">=0.5.2" },
+  "entry": "scripts/phone_frame_test.luau",
+  "builds": ["xbox-1.0.2.1"]
+}
