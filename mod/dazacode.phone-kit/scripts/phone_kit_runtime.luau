@@ -23,6 +23,11 @@ local MAX_TILES = 8 -- VISE's limit for added tiles
 local KEEP_FRAMES = 2 -- frames kept loaded behind the newest
 local WARM_DRAWS = 3 -- draws into a new render target before it goes on the handset
 local CALL_TIMEOUT = 5
+-- The game draws a frame or two behind scripts: after the phone has its own screen back, ours and
+-- the last frames stay alive this long before they are freed, and controls stay blocked this long
+-- after an app closes so the button that closed it does not also reach the phone.
+local SETTLE = 0.5
+local BLOCK_AFTER = 0.3
 
 -- Controls the phone's own screens and the player react to, taken from the game while an app
 -- is open (the list Palmshift found).
@@ -51,6 +56,7 @@ local hello_at = -1
 local open_app: string? = nil -- the app on screen
 local opened_at = 0
 local closing = false
+local block_until = 0
 local frames = {} -- loaded frames, oldest first: {key, name, seq}
 local unreleased = {} -- picture keys VISE refused to release yet
 local newest_seq = 0
@@ -123,6 +129,12 @@ local function give_back(): boolean
 		end
 		if rt.restoring and now ~= rt.original then return false end
 	end
+	local now = vise.time.clock()
+	if not rt.settle then
+		rt.settle = now + SETTLE
+		return false
+	end
+	if now < rt.settle then return false end
 	call("GRAPHICS::_DEALLOCATE_RENDER_TARGET", "i32->", rt.id)
 	rt = { id = nil, entity = nil, original = nil, attached = false, confirmed = false, draws = 0, restoring = false }
 	return true
@@ -189,7 +201,7 @@ local function close(reason: string)
 	to_host({ t = "close" })
 	open_app = nil
 	closing = true
-	drop_frames()
+	block_until = vise.time.clock() + BLOCK_AFTER
 	for id, c in calls do calls[id] = nil end
 end
 
@@ -339,13 +351,23 @@ local function tick(dt: number)
 		if open_app then close("game not available") end
 		return
 	end
+	local polled = {}
+	for tile, id in tile_app do
+		local n = phone.app_poll(tile) -- always read, so a press while closing is not kept for later
+		if type(n) == "number" and n > 0 then polled[id] = true end
+	end
+	if closing or vise.time.clock() < block_until then
+		for _, c in BLOCK do call("PAD::DISABLE_CONTROL_ACTION", "i32,u32,b->", 0, c, false) end
+	end
 	if closing then
-		if give_back() then closing = false end
+		if give_back() then
+			closing = false
+			drop_frames() -- only now: the game may have been drawing the last one until the screen went back
+		end
 		return
 	end
-	for tile, id in tile_app do
-		local n = phone.app_poll(tile)
-		if type(n) == "number" and n > 0 and phone.is_open() then open(id) end
+	if phone.is_open() then
+		for id in polled do open(id) break end
 	end
 	if not open_app then return end
 	if not phone.is_open() then

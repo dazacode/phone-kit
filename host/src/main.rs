@@ -25,7 +25,11 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
-use webview2_com::*;
+use webview2_com::{
+    AddScriptToExecuteOnDocumentCreatedCompletedHandler, CoTaskMemPWSTR, CoreWebView2EnvironmentOptions,
+    CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler,
+    NavigationStartingEventHandler, NewWindowRequestedEventHandler, WebMessageReceivedEventHandler,
+};
 use windows::core::{w, Interface, PWSTR};
 use windows::Win32::Foundation::*;
 use windows::Win32::System::Com::*;
