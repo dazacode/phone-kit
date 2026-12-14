@@ -16,7 +16,7 @@ local D = require("ui_kit_draw")
 local N = vise.native
 local phone = vise.gameui.phone
 
-local VERSION = "0.2.0"
+local VERSION = "0.2.1"
 local W, H = 690, 1206
 local RT_FORMAT = 28 -- what Palmshift and vise-trailer allocate with
 local MAX_TILES = 8 -- VISE's limit for added tiles
@@ -62,7 +62,8 @@ local unreleased = {} -- picture keys VISE refused to release yet
 local newest_seq = 0
 
 local rt = { id = nil, entity = nil, original = nil, attached = false, confirmed = false, draws = 0, restoring = false }
-local calls = {} -- id -> {app, at}
+local calls = {} -- id -> {app, at}: calls waiting for another script's answer
+local queued = {} -- built-in calls to run on the next tick (natives only work inside vise.on_tick)
 
 -- ---- pictures -------------------------------------------------------------------------
 local function release(key: string)
@@ -203,6 +204,7 @@ local function close(reason: string)
 	closing = true
 	block_until = vise.time.clock() + BLOCK_AFTER
 	for id, c in calls do calls[id] = nil end
+	queued = {}
 end
 
 local function open(id: string)
@@ -263,14 +265,26 @@ builtin["notify"] = function(text)
 end
 builtin["phone.version"] = function() return VERSION end
 
+local function run_queued()
+	if #queued == 0 then return end
+	local list = queued
+	queued = {}
+	for _, c in list do
+		local ok, v = pcall(builtin[c.fn], table.unpack(c.args))
+		if not ok then
+			v = (tostring(v):gsub("^.-:%d+: ", ""))
+			log(c.fn .. " failed: " .. v)
+		end
+		to_host({ t = "reply", id = c.id, ok = ok, v = v })
+	end
+end
+
 local function on_call(msg)
 	local id, fn = msg.id, msg.fn
 	if type(id) ~= "number" or type(fn) ~= "string" or msg.app ~= open_app then return end
-	local f = builtin[fn]
-	if f then
-		local args = if type(msg.args) == "table" then msg.args else {}
-		local ok, v = pcall(f, table.unpack(args))
-		to_host({ t = "reply", id = id, ok = ok, v = if ok then v else tostring(v):gsub("^.-:%d+: ", "") })
+	if builtin[fn] then
+		-- Event handlers run outside the script tick, where game natives can't be called: run it there.
+		table.insert(queued, { id = id, fn = fn, args = if type(msg.args) == "table" then msg.args else {} })
 	else
 		calls[id] = { app = open_app, at = vise.time.clock() }
 		vise.events.emit("phone_kit.call", { id = id, app = msg.app, fn = fn, args = msg.args })
@@ -379,6 +393,7 @@ local function tick(dt: number)
 		local ok, down = pcall(vise.input.pad_just_pressed, p[1])
 		if ok and down then to_host({ t = "pad", b = p[2] }) end
 	end
+	run_queued()
 	local now = vise.time.clock()
 	for id, c in calls do
 		if now - c.at > CALL_TIMEOUT then

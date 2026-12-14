@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1 (2026-12-14)
+
+- Fix: built-in game calls (`money.get`, `money.move`, `clock`, `notify`) failed in game, so the Wallet
+  showed no balances. They called game natives from an event handler, outside VISE's script tick. They
+  now run on the next tick, and a failure is logged to `vise.log`.
+- README, website and preview card show the Wallet in game.
+
 ## 0.2.0 (2026-12-14)
 
 - shadcn-vi for phone apps (optional, recommended): the shadcn/ui design system from

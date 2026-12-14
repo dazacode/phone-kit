@@ -23,11 +23,14 @@ So a frame is only sent when the page changed: a still screen costs nothing.
 
 ## On the handset
 
-![Palmshift 0.1.1's catalog on the handset in game, VODKA 0.7.1, VISE 0.5.2](images/on-the-handset.jpg)
+![The Wallet example on the handset in game, VODKA 0.7.1, VISE 0.5.2](images/wallet-in-game.jpg)
 
-Palmshift 0.1.1 on stock VODKA 0.7.1 and VISE 0.5.2 (2026-12-13): a script render target swapped
-onto the phone entity, drawn every tick, and given back on close. phone-kit uses the same native
-sequence in its own code; the screen content comes from the web host's frames instead.
+phone-kit 0.2.0 on stock VODKA 0.7.1 and VISE 0.5.2 (2026-12-14): a script render target swapped
+onto the phone entity, drawn every tick from the web host's newest frame, and given back on close.
+The native sequence is the one Palmshift and vise-trailer use; the code is phone-kit's own.
+
+Game natives may only be called inside `vise.on_tick`. Event handlers (`phone_kit.host`) run outside
+it, so built-in game calls are queued there and answered on the next tick.
 
 ## Parts
 
