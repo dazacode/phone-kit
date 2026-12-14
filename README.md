@@ -101,8 +101,9 @@ Ship it as its own mod: kind `data`, framework `vise`, `requires` `dazacode.phon
 | [Page SDK](mod/dazacode.phone-kit/scripts/phone_kit/sdk/) | JavaScript, CSS | `phone.call`, `phone.on`, `phone.emit`, `phone.close`, focus navigation and a base style |
 | [shadcn-vi kit](mod/dazacode.phone-kit/scripts/phone_kit/sdk/shadcn-vi/) | CSS, JavaScript | shadcn-vi's themes, icons and components for pages; optional |
 
-<p align="center"><img src="docs/images/wallet-in-game.jpg" width="440" alt="The Wallet app built with shadcn-vi on the GTA VI phone in the player's hand, lit by the scene"></p>
-<p align="center"><sub>The Wallet example in game, on the phone's own screen (VODKA 0.7.1, VISE 0.5.2). The way a
+<p align="center"><img src="docs/images/wallet-in-game.jpg" width="400" alt="The Wallet app built with shadcn-vi on the GTA VI phone in the player's hand, lit by the scene">
+&nbsp;<img src="docs/images/vi-menu-in-game.jpg" width="400" alt="The VI Menu app on the GTA VI phone in the player's hand: the mod menu's main page with Player selected"></p>
+<p align="center"><sub>The Wallet and VI Menu examples in game, on the phone's own screen (VODKA 0.7.1, VISE 0.5.2). The way a
 script screen goes on the handset was worked out by vise-trailer and <a href="https://github.com/Piixell/Palmshift">Palmshift</a>.</sub></p>
 
 The pieces talk in JSON lines. A frame VISE loads takes about 5 ms, and the spike held a steady

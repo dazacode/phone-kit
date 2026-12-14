@@ -2,6 +2,8 @@
 
 ## 0.3.0 (2026-12-14)
 
+- README and website show VI Menu on the phone in game.
+
 - New example: **VI Menu on the phone** (`dazacode.phone-vi-menu`). Every page, toggle, value and
   spawner of the [VI Menu](https://github.com/dazacode/vi-menu) mod menu (0.3.0 or newer), drawn with
   shadcn-vi and driven like a mod menu.
