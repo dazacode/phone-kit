@@ -65,10 +65,12 @@ struct Args {
     render: Option<String>,
     frames: u32,
     debug: bool,
+    demo: bool,
+    pad: Vec<String>,
 }
 
 fn args() -> Result<Args, String> {
-    let mut a = Args { vise: PathBuf::new(), pid: None, render: None, frames: 1, debug: false };
+    let mut a = Args { vise: PathBuf::new(), pid: None, render: None, frames: 1, debug: false, demo: false, pad: Vec::new() };
     let mut it = std::env::args().skip(1);
     while let Some(k) = it.next() {
         match k.as_str() {
@@ -77,6 +79,10 @@ fn args() -> Result<Args, String> {
             "--render" => a.render = it.next(),
             "--frames" => a.frames = it.next().and_then(|n| n.parse().ok()).unwrap_or(1),
             "--debug" => a.debug = true,
+            "--demo" => a.demo = true,
+            "--pad" => {
+                a.pad = it.next().unwrap_or_default().split(',').map(|b| b.trim().to_string()).filter(|b| !b.is_empty()).collect()
+            }
             other => return Err(format!("unknown argument {other}")),
         }
     }
@@ -101,6 +107,8 @@ struct Host {
     last_capture: Instant,
     capturing: bool,
     render: Option<(u32, u32)>, // (frames wanted, frames written) in --render mode
+    pad: std::collections::VecDeque<String>, // --pad: buttons pressed one by one in --render mode
+    next_pad: Instant,
     quit: bool,
 }
 
@@ -113,6 +121,8 @@ thread_local! {
     static HOST: RefCell<Option<Host>> = const { RefCell::new(None) };
     /// Set while WebView2 starts: its waits pump messages, and the timer must not run then.
     static STARTING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// --demo: built-in game calls get sample answers, for previews without the game.
+    static DEMO: RefCell<Option<(i64, i64)>> = const { RefCell::new(None) };
 }
 
 fn with_host<R>(f: impl FnOnce(&mut Host) -> R) -> Option<R> {
@@ -175,9 +185,14 @@ fn run(a: Args) -> Result<(), String> {
         last_capture: Instant::now(),
         capturing: false,
         render: a.render.as_ref().map(|_| (a.frames, 0)),
+        pad: a.pad.into_iter().collect(),
+        next_pad: Instant::now() + Duration::from_millis(1500),
         quit: false,
     };
     HOST.with(|h| *h.borrow_mut() = Some(host));
+    if a.demo {
+        DEMO.with(|d| *d.borrow_mut() = Some((2_450, 18_320)));
+    }
 
     send(json!({"t": "apps", "list": apps::scan(&root)}));
     if let Some(app) = a.render {
@@ -266,6 +281,18 @@ fn tick() {
         with_host(|h| h.quit = true);
         unsafe { PostQuitMessage(0) };
         return;
+    }
+    let press = with_host(|h| {
+        if h.view.is_none() || h.pad.is_empty() || Instant::now() < h.next_pad {
+            return None;
+        }
+        h.next_pad = Instant::now() + Duration::from_millis(400);
+        h.pad.pop_front()
+    })
+    .flatten();
+    if let Some(b) = press {
+        log(format!("pad {b}"));
+        post_to_page(&json!({"t": "pad", "b": b}));
     }
     let due = with_host(|h| {
         h.view.is_some() && h.app.is_some() && !h.capturing && h.last_capture.elapsed() >= CAPTURE_EVERY
@@ -372,12 +399,13 @@ fn close() {
 }
 
 fn create_view() -> Result<View, String> {
-    let (hwnd, root, debug) = with_host(|h| (h.hwnd, h.root.clone(), h.debug)).unwrap();
+    let (hwnd, root, debug, render) = with_host(|h| (h.hwnd, h.root.clone(), h.debug, h.render.is_some())).unwrap();
+    // --render gets its own profile, so previews never touch the storage of the apps in the game.
     let data = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir)
         .join("phone-kit")
-        .join("WebView2");
+        .join(if render { "WebView2-render" } else { "WebView2" });
     let data_w = CoTaskMemPWSTR::from(data.to_string_lossy().as_ref());
     let options = CoreWebView2EnvironmentOptions::default();
     unsafe {
@@ -528,6 +556,7 @@ fn create_view() -> Result<View, String> {
 fn from_page(v: Value) {
     let app = with_host(|h| h.app.clone()).flatten();
     match v["t"].as_str().unwrap_or("") {
+        "call" if DEMO.with(|d| d.borrow().is_some()) => post_to_page(&demo_reply(&v)),
         "call" => send(json!({
             "t": "call",
             "id": v["id"],
@@ -540,6 +569,33 @@ fn from_page(v: Value) {
         "log" => log(format!("[{}] {}", app.unwrap_or_default(), v["m"].as_str().unwrap_or(""))),
         other => log(format!("unknown page message {other}")),
     }
+}
+
+/// A sample answer to a built-in game call (--demo).
+fn demo_reply(v: &Value) -> Value {
+    let id = v["id"].clone();
+    DEMO.with(|d| {
+        let mut d = d.borrow_mut();
+        let (wallet, bank) = d.as_mut().expect("demo mode");
+        let money = |w: i64, b: i64| json!({"wallet": w, "bank": b});
+        match v["fn"].as_str().unwrap_or("") {
+            "money.get" => json!({"t": "reply", "id": id, "ok": true, "v": money(*wallet, *bank)}),
+            "money.move" => {
+                let amount = v["args"][0].as_i64().unwrap_or(0);
+                let (from, to) = if amount > 0 { (&mut *wallet, &mut *bank) } else { (&mut *bank, &mut *wallet) };
+                if *from < amount.abs() {
+                    json!({"t": "reply", "id": id, "ok": false, "v": "not enough money"})
+                } else {
+                    *from -= amount.abs();
+                    *to += amount.abs();
+                    json!({"t": "reply", "id": id, "ok": true, "v": money(*wallet, *bank)})
+                }
+            }
+            "clock" => json!({"t": "reply", "id": id, "ok": true, "v": {"hour": 20, "minute": 34}}),
+            "phone.version" => json!({"t": "reply", "id": id, "ok": true, "v": env!("CARGO_PKG_VERSION")}),
+            _ => json!({"t": "reply", "id": id, "ok": true, "v": null}),
+        }
+    })
 }
 
 fn start_capture() {

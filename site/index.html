@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>phone-kit: web apps for the GTA VI phone (GTA 6 iFruit phone mods)</title>
 <meta name="description" content="phone-kit is a free, open-source framework for GTA VI PC mods that adds HTML, CSS and JavaScript apps to the in-game iFruit phone. Apps get a home-screen tile and draw on the handset in the player's hand. Built on VISE, installs with Keystone.">
-<meta name="keywords" content="GTA 6 phone mod, GTA VI phone mod, GTA 6 iFruit phone, GTA 6 phone apps, GTA 6 mods, GTA VI mods, VISE, VISE Luau, Keystone, VODKA, larp, GTA 6 PC port, WebView2, phone framework">
+<meta name="keywords" content="shadcn-vi, shadcn/ui GTA 6, GTA 6 phone mod, GTA VI phone mod, GTA 6 iFruit phone, GTA 6 phone apps, GTA 6 mods, GTA VI mods, VISE, VISE Luau, Keystone, VODKA, larp, GTA 6 PC port, WebView2, phone framework">
 <link rel="canonical" href="https://dazacode.github.io/phone-kit/">
 <meta name="theme-color" content="#0b0b0d">
 <meta property="og:type" content="website">
@@ -33,7 +33,7 @@
   "description": "An open-source framework that adds HTML, CSS and JavaScript apps to the GTA VI iFruit phone, drawn on the handset's own screen.",
   "applicationCategory": "GameApplication",
   "operatingSystem": "Windows",
-  "softwareVersion": "0.1.0",
+  "softwareVersion": "0.2.0",
   "license": "https://opensource.org/licenses/MIT",
   "url": "https://dazacode.github.io/phone-kit/",
   "downloadUrl": "https://github.com/dazacode/phone-kit/releases/latest",
@@ -129,10 +129,23 @@ footer{border-top:1px solid var(--line);padding:36px 0 60px;color:var(--dim);fon
   <div class="two">
     <div>
       <h2>Wallet.<br>One page<br>of HTML.</h2>
-      <p>The example app shows your cash and bank balance and moves money between them. It's one web page: two <code>phone.call</code> lines talk to the game, and the d-pad moves between its buttons without a line of input code.</p>
+      <p>The example app shows your cash and bank balance and moves money between them. It's one web page built with shadcn-vi: two <code>phone.call</code> lines talk to the game, and the d-pad moves between its tabs, amounts and buttons without a line of input code.</p>
       <p style="margin-top:22px"><a href="https://github.com/dazacode/phone-kit/tree/main/examples/dazacode.phone-wallet">Read the Wallet source</a></p>
     </div>
     <div class="shot"><img src="wallet.jpg" width="690" height="1206" alt="The Wallet app on the GTA VI phone screen: cash and bank cards, deposit and withdraw buttons with the first one focused"></div>
+  </div>
+</section>
+
+<section id="shadcn-vi">
+  <div class="kicker">shadcn-vi built in</div>
+  <div class="two">
+    <div class="shot"><img src="shadcn-vi-gallery.jpg" width="690" height="1206" alt="shadcn-vi components on the GTA VI phone: buttons, badges, an alert, list items, tabs, a search field, a switch, a checkbox and a slider"></div>
+    <div>
+      <h2>One design system.<br>Menus and phone.</h2>
+      <p>phone-kit ships <a href="https://dazacode.github.io/shadcn-vi/">shadcn-vi</a>, the shadcn/ui design system for GTA VI mods, for phone apps. It has the same 11 themes, the same Lucide icons and the same components as shadcn-vi's in-game menus, so a mod's menu and its phone app look like one product.</p>
+      <p style="margin-top:16px">It's optional and recommended: add a stylesheet and a script, then build with buttons, cards, tabs, toggles, lists, dialogs and toasts that already work with the controller.</p>
+      <p style="margin-top:22px"><a href="https://github.com/dazacode/phone-kit/blob/main/docs/SHADCN-VI.md">Components, themes and icons</a></p>
+    </div>
   </div>
 </section>
 
@@ -218,6 +231,7 @@ ok   dazacode.phone-wallet
   <details><summary>Will it slow my game down?</summary><p>A still page costs nothing: frames are sent only when the page changes. The web view starts the first time an app opens and uses roughly 300 to 500 MB of memory from then on.</p></details>
   <details><summary>Can apps reach the internet?</summary><p>No. Apps load only from their own folder, and navigating anywhere else is refused.</p></details>
   <details><summary>Does it contain game files?</summary><p>No game files, game code, art or fonts. You need your own game and a port.</p></details>
+  <details><summary>Do I have to use shadcn-vi?</summary><p>No. It's optional and recommended. Apps can use any HTML and CSS, or phone-kit's plain base style. shadcn-vi gives apps the same look as shadcn-vi menus in the game, and controller-ready components.</p></details>
   <details><summary>Can I contribute?</summary><p>Yes. New game calls, SDK features, apps and docs are all welcome. Open an issue or a pull request on GitHub.</p></details>
 </section>
 </main>

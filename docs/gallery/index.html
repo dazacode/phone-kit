@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>shadcn-vi for phone-kit</title>
+<link rel="stylesheet" href="/sdk/shadcn-vi/shadcn-vi.css">
+<script src="/sdk/shadcn-vi/shadcn-vi.js"></script>
+</head>
+<body>
+<!-- The component gallery for docs/images. Render: phone-kit-host --render gallery --demo -->
+<main class="sv-screen" style="gap:12px">
+  <header class="sv-header">
+    <h1 class="sv-h3">Components</h1>
+    <span class="sv-badge sv-secondary">shadcn-vi</span>
+  </header>
+  <div class="sv-row">
+    <button class="sv-button sv-sm" autofocus>Default</button>
+    <button class="sv-button sv-sm sv-secondary">Secondary</button>
+    <button class="sv-button sv-sm sv-outline">Outline</button>
+  </div>
+  <div class="sv-row">
+    <button class="sv-button sv-sm sv-ghost"><i data-icon="settings"></i>Ghost</button>
+    <button class="sv-button sv-sm sv-destructive"><i data-icon="trash"></i>Delete</button>
+    <button class="sv-button sv-sm sv-icon-btn sv-outline"><i data-icon="heart"></i></button>
+  </div>
+  <div class="sv-row">
+    <span class="sv-badge">Badge</span><span class="sv-badge sv-secondary">Secondary</span>
+    <span class="sv-badge sv-outline"><span class="sv-dot"></span>Online</span><span class="sv-badge sv-destructive">Wanted</span>
+  </div>
+  <div class="sv-alert"><i data-icon="info"></i><div class="sv-alert-title">Heads up</div><div class="sv-alert-description">Your car is parked at the docks.</div></div>
+  <div class="sv-item-group">
+    <div class="sv-item"><span class="sv-avatar">JL</span><div class="sv-item-content"><div class="sv-item-title">Jason</div><div class="sv-item-description">Meet me at the marina</div></div><span class="sv-item-actions sv-small">20:34</span></div>
+    <div class="sv-item"><span class="sv-item-media"><i data-icon="music"></i></span><div class="sv-item-content"><div class="sv-item-title">Now playing</div><div class="sv-item-description">Radio, track 3</div></div><span class="sv-item-actions"><i data-icon="chevron-right"></i></span></div>
+  </div>
+  <div class="sv-tabs-list"><button class="sv-tab" aria-selected="true">Account</button><button class="sv-tab" aria-selected="false">Settings</button></div>
+  <div class="sv-input-group"><i data-icon="search" class="sv-muted"></i><input class="sv-input" placeholder="Search contacts"></div>
+  <div class="sv-row" style="gap:20px"><label class="sv-choice"><input type="checkbox" class="sv-switch" checked><span class="sv-label">Alerts</span></label>
+  <label class="sv-choice"><input type="checkbox" class="sv-checkbox" checked><span class="sv-label">Show on map</span></label></div>
+  <input type="range" class="sv-slider" value="60">
+  <div class="sv-hints"><span class="sv-key-hint"><span class="sv-kbd">A</span><span>Select</span></span><span class="sv-key-hint"><span class="sv-kbd">B</span><span>Back</span></span></div>
+</main>
+</body>
+</html>

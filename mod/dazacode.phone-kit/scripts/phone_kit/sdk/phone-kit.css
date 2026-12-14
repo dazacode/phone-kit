@@ -45,7 +45,7 @@ button {
   text-align: left;
 }
 
-input, textarea {
+:where(input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea) {
   width: 100%;
   padding: 12px var(--pk-pad);
   border: 1px solid var(--pk-line);

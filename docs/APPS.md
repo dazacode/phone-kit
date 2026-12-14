@@ -48,7 +48,17 @@ Check it with `keystone validate <folder>`.
 The page is 345 x 603 CSS pixels, drawn at 2x onto the handset's 690 x 1206 screen. Design for a
 tall phone screen and avoid text under 13px. The page is scrolled, not resized, when it is taller.
 
-The SDK adds a base stylesheet with a dark theme and a few helpers (`.pk-screen`, `.pk-list`,
+**Recommended: shadcn-vi.** Add the two lines below and build with `sv-*` components. Your app then
+looks like the shadcn-vi menus players already see in the game, and works with the controller out of the
+box. [SHADCN-VI.md](SHADCN-VI.md) lists every component, theme and icon.
+
+```html
+<html lang="en" data-theme="zinc">
+<link rel="stylesheet" href="/sdk/shadcn-vi/shadcn-vi.css">
+<script src="/sdk/shadcn-vi/shadcn-vi.js"></script>
+```
+
+Without it, the SDK adds a base stylesheet with a dark theme and a few helpers (`.pk-screen`, `.pk-list`,
 `.pk-row`, `.pk-muted`). Override its variables to restyle:
 
 ```css
@@ -61,7 +71,10 @@ The player can't touch or click, so everything goes through focus:
 
 - **D-pad / arrow keys** move focus to the nearest focusable thing in that direction: `a[href]`,
   `button`, `input`, `select`, `textarea`, anything with `data-focus` or a `tabindex`.
-- **A / Enter** clicks the focused element. On a text field it starts or stops typing.
+- **A / Enter** clicks the focused element: it presses buttons, flips checkboxes and switches, opens
+  accordion rows, and steps through a select's options. On a text field it starts or stops typing.
+- **Left / right** on a slider or a select changes its value instead of moving focus.
+- An open `<dialog>` keeps focus inside it, and B closes it.
 - **B / Backspace / Esc** stops typing, then goes back in the page's history, then closes the app.
 - The focused element has the class `pk-focus`; a field being typed into has `pk-editing`.
 
@@ -135,5 +148,8 @@ copy `mod/dazacode.phone-kit/scripts/phone_kit/sdk` next to it, and run:
 host/target/release/phone-kit-host.exe --vise <test folder> --render hello --frames 3
 ```
 
-The frames land in `<test folder>/scripts/phone_kit/frames/`. Game calls go unanswered there.
-Add `--debug` to turn on the web view's DevTools.
+The frames land in `<test folder>/scripts/phone_kit/frames/`. Without the game, calls go unanswered
+unless you add `--demo`, which answers the built-in calls with sample money and time. `--pad
+"down,down,a"` presses buttons one by one, 400 ms apart, starting 1.5 s after the page opens, so you can
+check focus and flows. Previews use their own browser profile and never touch the storage of the apps in
+the game. `--debug` turns on the web view's DevTools.

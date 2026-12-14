@@ -1,75 +1,138 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="green">
 <head>
 <meta charset="utf-8">
 <title>Wallet</title>
+<!-- shadcn-vi: optional, recommended. The same look as shadcn-vi menus in the game. -->
+<link rel="stylesheet" href="/sdk/shadcn-vi/shadcn-vi.css">
+<script src="/sdk/shadcn-vi/shadcn-vi.js"></script>
 <style>
-  .balance { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; margin: 2px 0 0; }
-  .card { background: var(--pk-surface); border-radius: var(--pk-radius); padding: 14px var(--pk-pad); }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .grid button { text-align: center; }
-  #status { min-height: 20px; margin-top: 14px; }
-  #status.error { color: #ff8a80; }
+  .total { font-size: 34px; line-height: 40px; font-weight: 700; letter-spacing: -0.02em; }
+  .amounts { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .amounts .sv-toggle { width: 100%; }
 </style>
 </head>
 <body>
-<main class="pk-screen">
-  <h1>Wallet</h1>
-  <div class="pk-list">
-    <div class="card">
-      <div class="pk-muted">Cash</div>
-      <div class="balance" id="wallet">…</div>
+<main class="sv-screen">
+  <header class="sv-header">
+    <h1 class="sv-h2">Wallet</h1>
+    <span class="sv-badge sv-outline"><span class="sv-dot sv-primary"></span>Live</span>
+  </header>
+
+  <section class="sv-card">
+    <div class="sv-card-header">
+      <div class="sv-card-description">Total balance</div>
+      <div class="total sv-num" id="total"><span class="sv-skeleton" style="display:block;width:150px;height:36px"></span></div>
     </div>
-    <div class="card">
-      <div class="pk-muted">Bank</div>
-      <div class="balance" id="bank">…</div>
+    <div class="sv-card-content">
+      <div class="sv-row">
+        <span class="sv-item-media"><i data-icon="credit-card"></i></span>
+        <span class="sv-grow">Cash</span>
+        <span class="sv-num" id="wallet">…</span>
+      </div>
+      <div class="sv-separator"></div>
+      <div class="sv-row">
+        <span class="sv-item-media"><i data-icon="home"></i></span>
+        <span class="sv-grow">Bank</span>
+        <span class="sv-num" id="bank">…</span>
+      </div>
     </div>
+  </section>
+
+  <div class="sv-tabs-list" role="tablist">
+    <button class="sv-tab" role="tab" aria-selected="true" data-dir="1" autofocus><i data-icon="arrow-down"></i>Deposit</button>
+    <button class="sv-tab" role="tab" aria-selected="false" data-dir="-1"><i data-icon="arrow-up"></i>Withdraw</button>
   </div>
 
-  <h2>Deposit</h2>
-  <div class="grid">
-    <button data-move="100" autofocus>$100</button>
-    <button data-move="1000">$1,000</button>
+  <div class="amounts sv-toggle-group" data-single>
+    <button class="sv-toggle sv-outline" aria-pressed="true" data-amount="100">$100</button>
+    <button class="sv-toggle sv-outline" aria-pressed="false" data-amount="1000">$1,000</button>
+    <button class="sv-toggle sv-outline" aria-pressed="false" data-amount="10000">$10,000</button>
   </div>
 
-  <h2>Withdraw</h2>
-  <div class="grid">
-    <button data-move="-100">$100</button>
-    <button data-move="-1000">$1,000</button>
+  <button class="sv-button sv-block" id="go"><i data-icon="check"></i><span id="go-label">Deposit $100</span></button>
+
+  <div class="sv-stack">
+    <div class="sv-muted">Recent</div>
+    <div class="sv-item-group" id="recent"></div>
   </div>
 
-  <p id="status" class="pk-muted"></p>
+  <div class="sv-hints">
+    <span class="sv-key-hint"><span class="sv-kbd">A</span><span>Select</span></span>
+    <span class="sv-key-hint"><span class="sv-kbd">B</span><span>Back</span></span>
+  </div>
 </main>
+
 <script>
-  const dollars = (n) => '$' + Number(n).toLocaleString('en-US');
   const $ = (id) => document.getElementById(id);
+  const dollars = (n) => '$' + Number(n).toLocaleString('en-US');
+  let dir = 1, amount = 100, busy = false;
+  const recent = JSON.parse(localStorage.getItem('wallet.recent') || '[]');
 
   function show(m) {
+    $('total').textContent = dollars(m.wallet + m.bank);
     $('wallet').textContent = dollars(m.wallet);
     $('bank').textContent = dollars(m.bank);
   }
-  function say(text, error = false) {
-    $('status').textContent = text;
-    $('status').classList.toggle('error', error);
+
+  function label() {
+    $('go-label').textContent = (dir > 0 ? 'Deposit ' : 'Withdraw ') + dollars(amount);
+  }
+
+  function drawRecent() {
+    const list = $('recent');
+    list.replaceChildren();
+    if (!recent.length) {
+      list.innerHTML = '<div class="sv-item"><div class="sv-item-content"><div class="sv-item-description">No transfers yet</div></div></div>';
+      return;
+    }
+    for (const r of recent.slice(0, 2)) {
+      const row = document.createElement('div');
+      row.className = 'sv-item';
+      row.innerHTML = `<span class="sv-item-media"><i data-icon="${r.d > 0 ? 'arrow-down' : 'arrow-up'}"></i></span>
+        <div class="sv-item-content"><div class="sv-item-title"></div><div class="sv-item-description"></div></div>
+        <span class="sv-num"></span>`;
+      row.querySelector('.sv-item-title').textContent = r.d > 0 ? 'Deposit' : 'Withdrawal';
+      row.querySelector('.sv-item-description').textContent = r.d > 0 ? 'Cash to bank' : 'Bank to cash';
+      row.querySelector('.sv-num').textContent = (r.d > 0 ? '+' : '-') + dollars(r.a);
+      list.appendChild(row);
+    }
   }
 
   async function refresh() {
     try { show(await phone.call('money.get')); }
-    catch (e) { say(e.message, true); }
+    catch (e) { $('total').textContent = '—'; }
   }
 
-  for (const b of document.querySelectorAll('[data-move]')) {
-    b.addEventListener('click', async () => {
-      const amount = Number(b.dataset.move);
-      try {
-        show(await phone.call('money.move', amount));
-        say(amount > 0 ? `Deposited ${dollars(amount)}` : `Withdrew ${dollars(-amount)}`);
-      } catch (e) {
-        say(e.message, true);
-      }
-    });
-  }
+  document.addEventListener('sv-change', (e) => {
+    if (e.target.dataset.dir) dir = Number(e.target.dataset.dir);
+    if (e.target.dataset.amount) amount = Number(e.target.dataset.amount);
+    label();
+  });
 
+  $('go').addEventListener('click', async () => {
+    if (busy) return;
+    busy = true;
+    try {
+      show(await phone.call('money.move', dir * amount));
+      recent.unshift({ d: dir, a: amount });
+      recent.length = Math.min(recent.length, 5);
+      localStorage.setItem('wallet.recent', JSON.stringify(recent));
+      drawRecent();
+      sv.toast(dir > 0 ? 'Deposited ' + dollars(amount) : 'Withdrew ' + dollars(amount), { type: 'success' });
+    } catch (e) {
+      const low = e.message === 'not enough money';
+      sv.toast(low ? 'Not enough money' : 'Transfer failed', {
+        type: 'error',
+        description: low ? (dir > 0 ? 'Your cash is too low.' : 'Your bank balance is too low.') : e.message,
+      });
+    } finally {
+      busy = false;
+    }
+  });
+
+  label();
+  drawRecent();
   refresh();
   setInterval(refresh, 2000);
 </script>

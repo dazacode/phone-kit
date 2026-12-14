@@ -47,15 +47,21 @@
   window.addEventListener('error', (e) => post({ t: 'log', m: `error: ${e.message} (${e.filename}:${e.lineno})` }));
 
   // ---- focus navigation ----------------------------------------------------------------
-  const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select,textarea,[data-focus],[tabindex]:not([tabindex="-1"])';
+  const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),summary,[data-focus],[tabindex]:not([tabindex="-1"])';
+  const TEXT_TYPES = ['text', 'search', 'email', 'url', 'tel', 'password', 'number', ''];
+  const isText = (el) => el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && TEXT_TYPES.includes((el.getAttribute('type') || '').toLowerCase())));
+  const isRange = (el) => el && el.tagName === 'INPUT' && el.type === 'range';
+  const isSelect = (el) => el && el.tagName === 'SELECT';
+  // An open dialog keeps focus inside it, like a modal does with a mouse.
+  const scope = () => [...document.querySelectorAll('dialog[open]')].pop() || document;
   let current = null;
 
   const visible = (el) => {
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
   };
-  const all = () => [...document.querySelectorAll(FOCUSABLE)].filter(visible);
-  const typing = () => current && (current.tagName === 'INPUT' || current.tagName === 'TEXTAREA') && current.dataset.pkEditing === '1';
+  const all = () => [...scope().querySelectorAll(FOCUSABLE)].filter(visible);
+  const typing = () => isText(current) && current.dataset.pkEditing === '1';
 
   function focus(el) {
     if (current) current.classList.remove('pk-focus');
@@ -68,14 +74,31 @@
   }
 
   function firstFocus() {
-    if (current && document.contains(current) && visible(current)) return;
-    focus(document.querySelector('[autofocus]') || all()[0]);
+    if (current && scope().contains(current) && visible(current)) return;
+    focus(scope().querySelector('[autofocus]') || all()[0]);
+  }
+
+  // Left and right change a slider or a select instead of moving focus.
+  function adjust(dir) {
+    const el = current;
+    const step = dir === 'right' ? 1 : -1;
+    if (isRange(el)) {
+      if (step > 0) el.stepUp(); else el.stepDown();
+    } else if (isSelect(el)) {
+      const i = Math.max(0, Math.min(el.options.length - 1, el.selectedIndex + step));
+      if (i === el.selectedIndex) return true;
+      el.selectedIndex = i;
+    } else return false;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
   }
 
   // Nearest focusable in a direction: along the axis, with the sideways offset counted double.
   function move(dir) {
     const items = all();
-    if (!current || !document.contains(current)) return focus(items[0]);
+    if (!current || !scope().contains(current)) return focus(items[0]);
+    if ((dir === 'left' || dir === 'right') && adjust(dir)) return;
     const a = current.getBoundingClientRect();
     const ax = a.left + a.width / 2, ay = a.top + a.height / 2;
     let best = null, bestScore = Infinity;
@@ -99,7 +122,13 @@
 
   function press() {
     if (!current) return firstFocus();
-    if (current.tagName === 'INPUT' || current.tagName === 'TEXTAREA') {
+    if (isSelect(current)) {
+      // A select's own list is a separate window the capture can't see: A steps through the options.
+      current.selectedIndex = (current.selectedIndex + 1) % Math.max(1, current.options.length);
+      current.dispatchEvent(new Event('change', { bubbles: true }));
+      return;
+    }
+    if (isText(current)) {
       current.dataset.pkEditing = current.dataset.pkEditing === '1' ? '' : '1';
       current.classList.toggle('pk-editing', current.dataset.pkEditing === '1');
       return;
@@ -115,6 +144,13 @@
     }
     const ev = new CustomEvent('phone-back', { cancelable: true });
     if (!window.dispatchEvent(ev)) return; // the page handled it
+    const open = [...document.querySelectorAll('dialog[open]')].pop();
+    if (open) {
+      open.close();
+      if (current && !document.contains(current)) current = null;
+      firstFocus();
+      return;
+    }
     if (history.length > 1 && sessionStorage.getItem('pk-entry') !== location.href) history.back();
     else phone.close();
   }
@@ -171,6 +207,6 @@
   }
   if (!sessionStorage.getItem('pk-entry')) sessionStorage.setItem('pk-entry', location.href);
   document.addEventListener('DOMContentLoaded', () => { addStyle(); firstFocus(); });
-  new MutationObserver(() => { if (!current || !document.contains(current)) firstFocus(); })
-    .observe(document, { childList: true, subtree: true });
+  new MutationObserver(() => { if (!current || !scope().contains(current) || !visible(current)) firstFocus(); })
+    .observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'hidden'] });
 })();

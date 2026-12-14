@@ -11,7 +11,9 @@ the d-pad or the keyboard. The rest of the phone stays the game's own.
 
 [Website](https://dazacode.github.io/phone-kit/) · [Download](https://github.com/dazacode/phone-kit/releases/latest) · [Write an app](docs/APPS.md) · [Design notes](docs/DESIGN.md)
 
-<p align="center"><img src="docs/images/wallet.jpg" width="300" alt="The Wallet example app as phone-kit draws it on the iFruit phone's screen: cash and bank balances, deposit and withdraw buttons"></p>
+<p align="center"><img src="docs/images/wallet.jpg" width="300" alt="The Wallet example app, built with shadcn-vi: total balance, cash and bank, deposit and withdraw tabs, amounts and a recent transfer">
+&nbsp;&nbsp;<img src="docs/images/shadcn-vi-gallery.jpg" width="300" alt="shadcn-vi components on the phone: buttons, badges, an alert, list items, tabs, a search field, a switch, a checkbox and a slider"></p>
+<p align="center"><sub>The Wallet example and the shadcn-vi components, rendered by phone-kit at the phone's screen size.</sub></p>
 
 ## Features
 
@@ -21,6 +23,9 @@ the d-pad or the keyboard. The rest of the phone stays the game's own.
   local folder over `https://app.phone-kit/` and can't reach other sites.
 - **Controller first.** The d-pad moves focus between buttons, links and fields, A presses, B goes back.
   Typing works on the keyboard.
+- **shadcn-vi built in (optional, recommended).** The same shadcn/ui design system as
+  [shadcn-vi](https://github.com/dazacode/shadcn-vi) menus in the game: 11 themes, Lucide icons, and
+  buttons, cards, tabs, toggles, lists, dialogs and toasts that work with the controller.
 - **Calls into the game.** `await phone.call("money.get")` returns the player's cash and bank balance.
   Your own Luau script can answer any other call.
 - **Costs nothing while still.** A new frame is sent only when the page changes. The web view starts
@@ -67,6 +72,14 @@ scripts/phone_kit/apps/hello/
 </script>
 ```
 
+For the shadcn-vi look, add two lines to the page's `<head>` and use `sv-*` classes
+(see [docs/SHADCN-VI.md](docs/SHADCN-VI.md)):
+
+```html
+<link rel="stylesheet" href="/sdk/shadcn-vi/shadcn-vi.css">
+<script src="/sdk/shadcn-vi/shadcn-vi.js"></script>
+```
+
 Ship it as its own mod: kind `data`, framework `vise`, `requires` `dazacode.phone-kit`. The
 [app guide](docs/APPS.md) covers the page SDK, game calls, events, style and packaging.
 
@@ -78,6 +91,7 @@ Ship it as its own mod: kind `data`, framework `vise`, `requires` `dazacode.phon
 | [Plugin](plugin/) | C (VISE SDK) | Starts the web host when the first app opens and connects it to VISE's event bus |
 | [Web host](host/) | Rust (WebView2) | Renders the open app off screen at 690 x 1206 and writes a JPEG only when the page changed |
 | [Page SDK](mod/dazacode.phone-kit/scripts/phone_kit/sdk/) | JavaScript, CSS | `phone.call`, `phone.on`, `phone.emit`, `phone.close`, focus navigation and a base style |
+| [shadcn-vi kit](mod/dazacode.phone-kit/scripts/phone_kit/sdk/shadcn-vi/) | CSS, JavaScript | shadcn-vi's themes, icons and components for pages; optional |
 
 <p align="center"><img src="docs/images/on-the-handset.jpg" width="420" alt="A script-drawn app on the GTA VI phone in the player's hand: Palmshift's car catalog on the handset's own screen"></p>
 <p align="center"><sub>How a script-drawn app looks on the handset, in game. This one is <a href="https://github.com/Piixell/Palmshift">Palmshift</a>; phone-kit puts its apps on the same screen the same way.</sub></p>
@@ -94,10 +108,11 @@ sh package.sh            # builds the plugin and the host, puts both mods in dis
 sh package.sh --install  # also copies them into the game's mods folder (close the game first)
 ```
 
-To check a page without the game, render it to JPEG files:
+To check a page without the game, render it to JPEG files. `--demo` answers game calls with sample
+money, and `--pad` presses buttons in order:
 
 ```sh
-host/target/release/phone-kit-host.exe --vise <folder with scripts/phone_kit> --render wallet --frames 3
+host/target/release/phone-kit-host.exe --vise <folder with scripts/phone_kit> --render wallet --frames 120 --demo --pad "right,a,down,a,down,a"
 ```
 
 ## Limits
@@ -114,6 +129,8 @@ problems, see [SECURITY.md](SECURITY.md).
 
 ## Credits
 
+- [shadcn-vi](https://github.com/dazacode/shadcn-vi): the design system for apps, after
+  [shadcn/ui](https://ui.shadcn.com) by shadcn, with [Lucide](https://lucide.dev) icons (ISC).
 - [VISE](https://github.com/letilav0/VISE) by letilav0: the scripting runtime, phone hooks and pictures phone-kit builds on.
 - vise-trailer and [Palmshift](https://github.com/Piixell/Palmshift) by Piixell: they worked out how
   to put a script render target on the handset. phone-kit's code for this is its own.

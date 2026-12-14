@@ -2,13 +2,13 @@
   "spec": 1,
   "id": "dazacode.phone-wallet",
   "name": "Wallet (phone-kit example)",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A phone-kit example app: shows your wallet and bank balances on the iFruit phone and moves money between them.",
   "authors": ["dazacode"],
   "license": "MIT OR Apache-2.0",
   "kind": "data",
   "framework": { "id": "vise", "version": ">=0.5.2" },
   "entry": "scripts/phone_kit/apps/wallet/app.json",
-  "requires": { "dazacode.phone-kit": ">=0.1.0" },
+  "requires": { "dazacode.phone-kit": ">=0.2.0" },
   "builds": ["xbox-1.0.2.1"]
 }

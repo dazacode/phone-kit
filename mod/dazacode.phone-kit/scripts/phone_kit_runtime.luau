@@ -16,7 +16,7 @@ local D = require("ui_kit_draw")
 local N = vise.native
 local phone = vise.gameui.phone
 
-local VERSION = "0.1.0"
+local VERSION = "0.2.0"
 local W, H = 690, 1206
 local RT_FORMAT = 28 -- what Palmshift and vise-trailer allocate with
 local MAX_TILES = 8 -- VISE's limit for added tiles

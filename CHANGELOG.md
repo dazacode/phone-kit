@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.0 (2026-12-14)
+
+- shadcn-vi for phone apps (optional, recommended): the shadcn/ui design system from
+  [shadcn-vi](https://github.com/dazacode/shadcn-vi) as `sdk/shadcn-vi/`. It has shadcn-vi's 11 themes
+  in dark and light, its 70 Lucide icons, and about 30 components built for the controller: buttons,
+  badges, cards, alerts, items, inputs, switches, checkboxes, sliders, tabs, toggles, accordions,
+  tables, dialogs, drawers and Sonner toasts. Themes and icons are generated from shadcn-vi, and CI
+  keeps them in step. See docs/SHADCN-VI.md.
+- The Wallet example is rebuilt with shadcn-vi: total balance, deposit and withdraw tabs, three
+  amounts, recent transfers and toasts.
+- Controller: A flips checkboxes and switches, opens accordion rows and steps through selects. Left and
+  right change sliders and selects. An open dialog keeps focus inside it, and B closes it.
+- The base style no longer treats checkboxes, radios and sliders as text fields, and gives way to any
+  component style.
+- Host: `--demo` answers built-in calls with sample data, and `--pad` presses buttons in order, for
+  previews without the game. Previews use their own browser profile.
+
 ## 0.1.0 (2026-12-14)
 
 First release.

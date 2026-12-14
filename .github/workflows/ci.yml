@@ -20,7 +20,17 @@ jobs:
         with:
           workspaces: host
       - name: Check the page SDK
-        run: node --check mod/dazacode.phone-kit/scripts/phone_kit/sdk/phone-kit.js
+        run: |
+          node --check mod/dazacode.phone-kit/scripts/phone_kit/sdk/phone-kit.js
+          node --check mod/dazacode.phone-kit/scripts/phone_kit/sdk/shadcn-vi/shadcn-vi.js
+      - uses: actions/checkout@v4
+        with:
+          repository: dazacode/shadcn-vi
+          path: .shadcn-vi
+      - name: shadcn-vi themes and icons are in step with shadcn-vi
+        run: |
+          python tools/gen_shadcn_vi.py .shadcn-vi
+          git diff --exit-code -- mod/dazacode.phone-kit/scripts/phone_kit/sdk/shadcn-vi
       - name: Check the manifests
         run: |
           for f in mod/*/mod.json examples/*/mod.json examples/*/scripts/phone_kit/apps/*/app.json; do
