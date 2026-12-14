@@ -102,6 +102,7 @@ struct Host {
     game: Option<HANDLE>,
     view: Option<View>,
     app: Option<String>,
+    files: std::collections::HashMap<String, (Vec<PathBuf>, apps::Access)>,
     seq: u64,
     last_hash: u64,
     last_capture: Instant,
@@ -180,6 +181,7 @@ fn run(a: Args) -> Result<(), String> {
         game,
         view: None,
         app: None,
+        files: Default::default(),
         seq: 0,
         last_hash: 0,
         last_capture: Instant::now(),
@@ -364,8 +366,10 @@ fn open(app: &str) {
             }
         }
     }
+    let files = apps::files(&root, app);
     with_host(|h| {
         h.app = Some(app.to_string());
+        h.files = files;
         h.last_hash = 0;
         let view = h.view.as_ref().unwrap();
         let url = format!("https://{HOST_NAME}/apps/{app}/{entry}");
@@ -556,6 +560,7 @@ fn create_view() -> Result<View, String> {
 fn from_page(v: Value) {
     let app = with_host(|h| h.app.clone()).flatten();
     match v["t"].as_str().unwrap_or("") {
+        "call" if v["fn"].as_str().is_some_and(|f| f.starts_with("file.")) => post_to_page(&file_call(&v)),
         "call" if DEMO.with(|d| d.borrow().is_some()) => post_to_page(&demo_reply(&v)),
         "call" => send(json!({
             "t": "call",
@@ -568,6 +573,60 @@ fn from_page(v: Value) {
         "emit" => send(json!({"t": "emit", "app": app, "name": v["name"], "v": v["v"]})),
         "log" => log(format!("[{}] {}", app.unwrap_or_default(), v["m"].as_str().unwrap_or(""))),
         other => log(format!("unknown page message {other}")),
+    }
+}
+
+const FILE_READ_MAX: u64 = 4 << 20;
+const FILE_WRITE_MAX: usize = 64 << 10;
+
+/// file.read(name), file.append(name, text), file.write(name, text): only the files the app's app.json
+/// names, with the access it gives. Answered here; the game is not involved.
+fn file_call(v: &Value) -> Value {
+    let id = v["id"].clone();
+    let reply = |ok: bool, val: Value| json!({"t": "reply", "id": id, "ok": ok, "v": val});
+    let op = v["fn"].as_str().unwrap_or("").trim_start_matches("file.");
+    let name = v["args"][0].as_str().unwrap_or("");
+    let Some((paths, access)) = with_host(|h| h.files.get(name).cloned()).flatten() else {
+        return reply(false, json!(format!("no file {name} in app.json")));
+    };
+    // The first candidate that exists, else the first whose folder exists.
+    let found = paths.iter().find(|p| p.is_file()).or_else(|| paths.iter().find(|p| p.parent().is_some_and(Path::is_dir)));
+    let Some(path) = found.cloned() else {
+        return reply(false, json!(format!("{name}: its folder does not exist")));
+    };
+    match op {
+        "read" => match std::fs::metadata(&path) {
+            Err(_) => reply(true, Value::Null),
+            Ok(m) if m.len() > FILE_READ_MAX => reply(false, json!(format!("{name} is too big"))),
+            Ok(_) => match std::fs::read(&path) {
+                Ok(bytes) => reply(true, json!(String::from_utf8_lossy(&bytes))),
+                Err(_) => reply(true, Value::Null), // being replaced right now: like missing, ask again
+            },
+        },
+        "append" | "write" => {
+            let wanted = if op == "append" { apps::Access::Append } else { apps::Access::Write };
+            if access != wanted {
+                return reply(false, json!(format!("{name} is not open for {op}")));
+            }
+            let text = v["args"][1].as_str().unwrap_or("");
+            if text.len() > FILE_WRITE_MAX {
+                return reply(false, json!("too much text"));
+            }
+            let done = if op == "append" {
+                std::fs::OpenOptions::new()
+                    .create(true)
+                    .append(true)
+                    .open(&path)
+                    .and_then(|mut f| std::io::Write::write_all(&mut f, text.as_bytes()))
+            } else {
+                write_atomic(path.parent().unwrap(), &path.file_name().unwrap().to_string_lossy(), text.as_bytes())
+            };
+            match done {
+                Ok(()) => reply(true, json!(true)),
+                Err(e) => reply(false, json!(e.to_string())),
+            }
+        }
+        _ => reply(false, json!(format!("unknown call file.{op}"))),
     }
 }
 

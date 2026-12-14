@@ -5,6 +5,8 @@
 //   phone.on(name, fn)       -> listens to an event the game sends ("open", "pad", or a mod's own)
 //   phone.emit(name, value)  -> sends an event to Luau scripts (as `phone_kit.app` events)
 //   phone.close()            -> leaves the app, back to the phone's home screen
+//   phone.raw = true         -> the page handles the pad itself: no focus moves, A/B do nothing
+//                               by themselves; listen with phone.on('pad', (button, repeat) => ...)
 //
 // The d-pad moves between focusable things (links, buttons, inputs, [data-focus]), A presses,
 // B goes back (out of a text field, then back in history, then out of the app). The keyboard
@@ -17,9 +19,9 @@
   const listeners = new Map();
   let nextId = 1;
 
-  const fire = (name, value) => {
+  const fire = (name, value, extra) => {
     for (const fn of listeners.get(name) || []) {
-      try { fn(value); } catch (e) { post({ t: 'log', m: `listener ${name}: ${e}` }); }
+      try { fn(value, extra); } catch (e) { post({ t: 'log', m: `listener ${name}: ${e}` }); }
     }
   };
 
@@ -159,6 +161,11 @@
     if (!typing()) {
       // Keyboard players: arrows move, Enter presses, Backspace or Esc goes back.
       const dirs = { 37: 'left', 38: 'up', 39: 'right', 40: 'down' };
+      if (phone.raw) {
+        const b = dirs[vk] || (vk === 13 ? 'a' : vk === 8 || vk === 27 ? 'b' : null);
+        if (b) fire('pad', b, false);
+        return;
+      }
       if (dirs[vk]) move(dirs[vk]);
       else if (vk === 13) press();
       else if (vk === 8 || vk === 27) back();
@@ -178,10 +185,12 @@
       const m = e.data || {};
       if (m.t === 'pad') {
         const b = m.b;
-        if (b === 'up' || b === 'down' || b === 'left' || b === 'right') move(b);
-        else if (b === 'a') press();
-        else if (b === 'b') back();
-        fire('pad', b);
+        if (!phone.raw) {
+          if (b === 'up' || b === 'down' || b === 'left' || b === 'right') move(b);
+          else if (b === 'a') press();
+          else if (b === 'b') back();
+        }
+        fire('pad', b, !!m.r);
       } else if (m.t === 'key') {
         key(m.vk, m.ch);
       } else if (m.t === 'reply') {

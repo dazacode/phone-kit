@@ -22,6 +22,7 @@ yourname.phone-hello/              the mod folder (Keystone needs it named after
 | `label` | yes | The name under the tile on the home screen |
 | `entry` | no | The page to open, default `index.html` |
 | `icon` | no | A square PNG for the tile, 128 x 128 works well |
+| `files` | no | Files outside phone-kit the app may read or add to, see [Other mods' files](#other-mods-files) |
 
 `mod.json`:
 
@@ -87,7 +88,15 @@ addEventListener('phone-back', (e) => {
 });
 ```
 
-`phone.on('pad', (button) => ...)` sees every button: `up`, `down`, `left`, `right`, `a`, `b`, `x`, `y`.
+`phone.on('pad', (button, repeat) => ...)` sees every button: `up`, `down`, `left`, `right`, `a`, `b`,
+`x`, `y`. A held d-pad button repeats after 0.35 s, every 0.07 s; those presses come with `repeat` true.
+
+### Your own cursor
+
+A list such as a mod menu moves its own cursor. Set `phone.raw = true` and the SDK leaves the pad
+alone: nothing is focused or pressed, B doesn't go back, and the keyboard's arrows, Enter and
+Backspace/Esc arrive as `up`/`down`/`left`/`right`, `a` and `b`. Handle them in `phone.on('pad', ...)`
+and call `phone.close()` yourself.
 
 ## The `phone` object
 
@@ -122,6 +131,32 @@ end)
 ```
 
 Reply with `ok = false` and a message in `v` to reject the call. Only answer calls for your own app.
+
+## Other mods' files
+
+An app can work with a mod that knows nothing about phone-kit, if that mod reads or writes files.
+Name each file in `app.json`, and the host gives the page those files and nothing else:
+
+```json
+"files": {
+  "state":    { "paths": ["{mods}/some.mod/state.json", "{game}/some/state.json"], "access": "read" },
+  "commands": { "paths": ["{mods}/some.mod/commands.txt"], "access": "append" }
+}
+```
+
+`{mods}` is the Keystone mods folder and `{game}` the folder above it. The first path that exists is
+used, else the first whose folder exists. Paths outside the game folder are ignored. `access` is
+`read`, `append` or `write`.
+
+| Call | What it does |
+| --- | --- |
+| `file.read(name)` | The file's text, or `null` if it doesn't exist. Up to 4 MiB |
+| `file.append(name, text)` | Adds text to the end (`append` access). Up to 64 KiB a call |
+| `file.write(name, text)` | Replaces the file in one step (`write` access) |
+
+The host answers these itself; no game call is made. The VI Menu app
+(`examples/dazacode.phone-vi-menu`) reads VI Menu's menu from `vi-menu_state.json` and sends picks
+as lines in `vi-menu_cmd.txt`.
 
 ## Events
 

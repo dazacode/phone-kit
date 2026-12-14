@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en" data-theme="rose">
+<head>
+<meta charset="utf-8">
+<title>VI Menu</title>
+<!-- VI Menu on the phone. It reads the menu VI Menu writes (shvi\vi-menu_state.json) and sends what you
+     pick as lines in shvi\vi-menu_cmd.txt, VI Menu's command file. app.json names both files. -->
+<link rel="stylesheet" href="/sdk/shadcn-vi/shadcn-vi.css">
+<script src="/sdk/shadcn-vi/shadcn-vi.js"></script>
+<style>
+  html, body { height: 100%; overflow: hidden; }
+  .menu { height: 100%; display: flex; flex-direction: column; background: var(--background); }
+
+  .banner { flex: none; height: 72px; display: grid; place-items: center; background: var(--primary); color: var(--primary-foreground); }
+  .banner h1 { margin: 0; font: italic 800 32px/1 var(--sv-font); letter-spacing: .04em; }
+
+  .bar {
+    flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 30px; padding: 0 12px;
+    background: var(--muted); color: var(--muted-foreground); font: 600 11px/1 var(--sv-font); letter-spacing: .08em; text-transform: uppercase;
+  }
+  .bar .count { letter-spacing: 0; font-variant-numeric: tabular-nums; }
+
+  .list { flex: 1; min-height: 0; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; font-size: 14px; white-space: nowrap; }
+  .row .sv-icon { width: 16px; height: 16px; flex: none; }
+  .row .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .row.section {
+    height: 28px; padding-top: 8px; color: var(--muted-foreground);
+    font: 600 10.5px/1 var(--sv-font); letter-spacing: .08em; text-transform: uppercase;
+  }
+  .row.sel { background: var(--foreground); color: var(--background); }
+  .row.dim > :not(.tag) { opacity: .45; }
+  .row .val { max-width: 48%; overflow: hidden; text-overflow: ellipsis; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+  .row.sel .val { color: inherit; }
+  .row .lr { display: flex; align-items: center; gap: 2px; min-width: 0; }
+  .row .lr .sv-icon { width: 14px; height: 14px; visibility: hidden; }
+  .row.sel .lr .sv-icon { visibility: visible; }
+  .row .go { opacity: .5; }
+
+  .sw { position: relative; flex: none; width: 28px; height: 16px; border-radius: 999px; background: var(--input); }
+  .sw::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 999px;
+    background: var(--muted-foreground); transition: transform .12s;
+  }
+  .sw.on { background: var(--primary); }
+  .sw.on::after { transform: translateX(12px); background: var(--primary-foreground); }
+  .row.sel .sw:not(.on) { background: color-mix(in srgb, var(--background) 25%, transparent); }
+  .row.sel .sw:not(.on)::after { background: var(--background); }
+
+  /* The badges VI Menu shows in game, in its colours. */
+  .tag { flex: none; padding: 3px 5px; border-radius: 4px; font: 700 9.5px/1 var(--sv-font); letter-spacing: .06em; color: #fff; }
+  .tag.na { background: #464650; }
+  .tag.locked { background: #785514; }
+  .tag.exp { background: #d97706; }
+  .tag.blocked { background: #c82832; }
+  .tag.count { background: color-mix(in srgb, currentColor 14%, transparent); color: inherit; font-weight: 600; letter-spacing: 0; }
+
+  .foot { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 9px 12px 10px; background: var(--muted); }
+  .hint {
+    min-height: 34px; font-size: 12px; line-height: 17px; color: var(--muted-foreground);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .keys { display: flex; justify-content: center; gap: 14px; font-size: 12px; color: var(--muted-foreground); }
+  .keys > span { display: flex; align-items: center; gap: 5px; }
+
+  .missing { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; text-align: center; }
+  .missing .sv-icon { width: 28px; height: 28px; color: var(--muted-foreground); margin-bottom: 4px; }
+  .missing p { margin: 0; color: var(--muted-foreground); font-size: 13px; line-height: 19px; }
+</style>
+</head>
+<body>
+<div class="menu">
+  <header class="banner"><h1>VI MENU</h1></header>
+  <div class="bar"><span id="title">Main menu</span><span class="count" id="count"></span></div>
+  <div class="list" id="list"></div>
+  <footer class="foot">
+    <div class="hint" id="hint"></div>
+    <div class="keys">
+      <span><kbd class="sv-kbd">A</kbd>Select</span>
+      <span><kbd class="sv-kbd">B</kbd>Back</span>
+      <span id="lrkey"><kbd class="sv-kbd">◀ ▶</kbd>Change</span>
+    </div>
+  </footer>
+</div>
+<script>
+phone.raw = true; // a menu drives its own cursor: up/down move, left/right change, A selects, B goes back
+
+const $ = (id) => document.getElementById(id);
+const ICONS = { player: 'user', weapons: 'gamepad', vehicle: 'car', spawn: 'plus', teleport: 'map-pin',
+                time: 'calendar', weather: 'sun', world: 'eye', misc: 'more-horizontal' };
+const HINTS = {
+  player: 'Health, wanted level, abilities, movement', weapons: 'Ammo, weapon collections, equip',
+  vehicle: 'The vehicle you are in: repair, handling, lights, doors', spawn: 'Story characters, models, nearby entities',
+  teleport: 'Waypoint, slots, coordinates, no-clip', time: 'Clock, presets, game speed', weather: 'Weather type, rain and wind',
+  world: 'Traffic, pedestrians, nearby actions, gravity', misc: 'Camera, screen effects, radio, logging',
+};
+
+let state = null, stateText = '', models = null, misses = 0;
+const local = new Map(); // id -> {v, until}: a value changed here, shown until VI Menu's file agrees
+const timers = new Map();
+let stack = JSON.parse(sessionStorage.getItem('vi-menu.stack') || 'null') || [{ page: 'root', cur: 0 }];
+
+// ---- the menu's pages, built from VI Menu's state ------------------------------------------------
+function mine(id, fromState) {
+  const l = local.get(id);
+  if (l && l.until > Date.now() && l.v !== fromState) return l.v;
+  local.delete(id);
+  return fromState;
+}
+
+function page(id) {
+  if (id === 'root') {
+    const rows = state.pages.map((p) => ({ kind: 'sub', label: p.title, icon: ICONS[p.id], open: 'cat:' + p.id,
+                                           count: `${p.usable}/${p.total}`, hint: HINTS[p.id] }));
+    rows.push({ kind: 'sub', label: 'Settings', icon: 'settings', open: 'settings',
+                hint: 'Experimental features, re-apply interval, status line' });
+    return { title: 'Main menu', rows };
+  }
+  if (id.startsWith('cat:')) {
+    const p = state.pages.find((x) => 'cat:' + x.id === id);
+    if (!p) return null;
+    const rows = p.rows.map((r) => r.section ? { kind: 'section', label: r.section } : feature(r));
+    if (p.id === 'spawn' && models) {
+      rows.push({ kind: 'section', label: 'By name' });
+      rows.push(byName('ped', 'Peds by name', 'Every known ped model, grouped by name prefix'));
+      rows.push(byName('vehicle', 'Vehicles by name', 'Every vehicle model, grouped by class'));
+    }
+    return { title: p.title, rows };
+  }
+  if (id === 'settings') {
+    const s = state.settings;
+    return { title: 'Settings', rows: [
+      { kind: 'toggle', id: 'settings.experimental', label: 'Allow experimental features', usable: true,
+        on: mine('settings.experimental', s.experimental), hint: 'Runs features whose natives or arguments are not confirmed yet' },
+      { kind: 'int', id: 'settings.reapply', label: 'Re-apply interval', unit: ' ms', usable: true,
+        value: mine('settings.reapply', s.reapplyMs), min: 100, max: 5000, step: 50, hint: 'How often held toggles are applied again' },
+      { kind: 'toggle', id: 'settings.status', label: 'Status line', usable: true,
+        on: mine('settings.status', s.status), hint: 'Position, heading and speed at the top left' },
+      { kind: 'action', id: 'settings.logavailability', label: 'Log feature availability', usable: true,
+        hint: "Writes every feature's state to shvi.log" },
+    ] };
+  }
+  const m = /^(models|group):(ped|vehicle)(?::(.*))?$/.exec(id);
+  if (m && models) {
+    const list = models[m[2]], usable = state.spawn[m[2]];
+    if (m[1] === 'models') {
+      const groups = new Map(); // in file order, which is VI Menu's order
+      for (const x of list) groups.set(x.group, (groups.get(x.group) || 0) + 1);
+      return { title: m[2] === 'ped' ? 'Peds by name' : 'Vehicles by name',
+               rows: [...groups].map(([g, n]) => ({ kind: 'sub', label: g, open: `group:${m[2]}:${g}`, count: String(n), dim: !usable })) };
+    }
+    return { title: m[3], rows: list.filter((x) => x.group === m[3]).map((x) => ({
+      kind: 'model', label: x.label || x.name, name: x.name, type: m[2], usable,
+      hint: x.label ? x.name : 'Spawns it ahead of you' })) };
+  }
+  return null;
+}
+
+function feature(r) {
+  const f = { ...r, kind: r.kind };
+  if (r.kind === 'toggle') f.on = mine(r.id, r.on);
+  if (r.kind === 'int' || r.kind === 'float' || r.kind === 'choice') f.value = mine(r.id, r.value);
+  return f;
+}
+
+function byName(type, label, hint) {
+  return { kind: 'sub', label, open: 'models:' + type, count: String(models[type].length), dim: !state.spawn[type],
+           hint: state.spawn[type] ? hint : 'Spawning is not available in this build' };
+}
+
+// ---- drawing -------------------------------------------------------------------------------------
+const decimals = (step) => (step >= 1 ? 0 : step >= 0.1 ? 1 : 2);
+function shown(r) {
+  if (r.kind === 'choice') return r.options[r.value] ?? String(r.value);
+  if (r.kind === 'float') return Number(r.value).toFixed(decimals(r.step));
+  return String(r.value) + (r.unit || '');
+}
+
+let current = null;
+function render() {
+  const list = $('list');
+  if (!state) return;
+  const top = stack[stack.length - 1];
+  let p = page(top.page);
+  while (!p && stack.length > 1) { stack.pop(); p = page(stack[stack.length - 1].page); }
+  current = p;
+  const items = p.rows.filter((r) => r.kind !== 'section');
+  const at = stack[stack.length - 1];
+  at.cur = Math.max(0, Math.min(at.cur, items.length - 1));
+  sessionStorage.setItem('vi-menu.stack', JSON.stringify(stack));
+
+  $('title').textContent = p.title;
+  $('count').textContent = items.length ? `${at.cur + 1} / ${items.length}` : '';
+  list.textContent = '';
+  let i = -1, selEl = null, sel = null;
+  for (const r of p.rows) {
+    const el = document.createElement('div');
+    el.className = 'row';
+    if (r.kind === 'section') {
+      el.classList.add('section');
+      el.textContent = r.label;
+      list.append(el);
+      continue;
+    }
+    i++;
+    if (i === at.cur) { el.classList.add('sel'); selEl = el; sel = r; }
+    if (r.dim || r.usable === false) el.classList.add('dim');
+    if (r.icon) el.append(sv.icon(r.icon));
+    const label = document.createElement('span');
+    label.className = 'label';
+    label.textContent = r.label;
+    el.append(label);
+    if (r.tag) {
+      const t = document.createElement('span');
+      t.className = 'tag ' + r.tag.toLowerCase().replace('/', '');
+      t.textContent = r.tag;
+      el.append(t);
+    }
+    if (r.kind === 'sub') {
+      if (r.count) {
+        const c = document.createElement('span');
+        c.className = 'tag count';
+        c.textContent = r.count;
+        el.append(c);
+      }
+      const go = sv.icon('chevron-right');
+      go.classList.add('go');
+      el.append(go);
+    } else if (r.kind === 'toggle') {
+      const s = document.createElement('span');
+      s.className = 'sw' + (r.on ? ' on' : '');
+      el.append(s);
+    } else if (r.kind === 'int' || r.kind === 'float' || r.kind === 'choice') {
+      const lr = document.createElement('span');
+      lr.className = 'lr';
+      const v = document.createElement('span');
+      v.className = 'val';
+      v.textContent = shown(r);
+      lr.append(sv.icon('chevron-left'), v, sv.icon('chevron-right'));
+      el.append(lr);
+    }
+    list.append(el);
+  }
+  if (selEl) {
+    const h = list.clientHeight, y = selEl.offsetTop - list.offsetTop;
+    // Keep a row of context above and below the cursor, as menus do.
+    if (y - 32 < list.scrollTop) list.scrollTop = Math.max(0, y - 32);
+    else if (y + 64 > list.scrollTop + h) list.scrollTop = y + 64 - h;
+    if (at.cur === 0) list.scrollTop = 0;
+  }
+  $('hint').textContent = sel ? sel.hint || defaultHint(sel) : '';
+  $('lrkey').style.display = sel && ['int', 'float', 'choice'].includes(sel.kind) ? '' : 'none';
+}
+
+function defaultHint(r) {
+  if (r.kind === 'toggle') return r.on ? 'On. A turns it off.' : 'Off. A turns it on.';
+  if (r.kind === 'int' || r.kind === 'float') return `From ${shown({ ...r, value: r.min })} to ${shown({ ...r, value: r.max })}. Left and right change it.`;
+  if (r.kind === 'choice') return `${r.value + 1} of ${r.options.length}. Left and right change it.`;
+  return '';
+}
+
+function missing(why) {
+  $('title').textContent = 'VI Menu';
+  $('count').textContent = '';
+  $('hint').textContent = why || '';
+  $('lrkey').style.display = 'none';
+  const box = document.createElement('div');
+  box.className = 'missing';
+  box.append(sv.icon('terminal'));
+  const h = document.createElement('div');
+  h.className = 'sv-h4';
+  h.textContent = "VI Menu isn't running";
+  const p = document.createElement('p');
+  p.textContent = 'This app shows the VI Menu mod menu. Install VI Menu 0.3 or newer with Keystone and start the game with it.';
+  box.append(h, p);
+  $('list').replaceChildren(box);
+}
+
+// ---- input ---------------------------------------------------------------------------------------
+function items() { return current ? current.rows.filter((r) => r.kind !== 'section') : []; }
+
+function move(d, repeat) {
+  const n = items().length;
+  if (!n) return;
+  const at = stack[stack.length - 1];
+  let c = at.cur + d;
+  if (c < 0) c = repeat ? 0 : n - 1;       // a press wraps around, a held button stops at the end
+  if (c >= n) c = repeat ? n - 1 : 0;
+  at.cur = c;
+  render();
+}
+
+function send(line) {
+  phone.call('file.append', 'commands', line + '\n').catch((e) => sv.toast("Couldn't reach VI Menu", { type: 'error', description: e.message }));
+}
+
+function refuse(r) {
+  sv.toast(r.tag === 'BLOCKED' ? 'Blocked' : r.tag === 'LOCKED' ? 'Locked' : 'Not available', { type: 'error', description: r.hint || '' });
+}
+
+function change(d) {
+  const r = items()[stack[stack.length - 1].cur];
+  if (!r || !['int', 'float', 'choice'].includes(r.kind)) return;
+  if (r.usable === false) return refuse(r);
+  let v;
+  if (r.kind === 'choice') v = (r.value + d + r.options.length) % r.options.length;
+  else v = Math.min(r.max, Math.max(r.min, +(r.value + d * r.step).toFixed(4)));
+  if (v === r.value) return;
+  local.set(r.id, { v, until: Date.now() + 2500 });
+  render();
+  // Held left/right sends only where it stops.
+  clearTimeout(timers.get(r.id));
+  timers.set(r.id, setTimeout(() => send(`${r.id} ${v}`), 220));
+}
+
+function select() {
+  const r = items()[stack[stack.length - 1].cur];
+  if (!r) return;
+  if (r.kind === 'sub') {
+    if (r.dim) return sv.toast('Not available', { type: 'error', description: r.hint || '' });
+    stack.push({ page: r.open, cur: 0 });
+    $('list').scrollTop = 0;
+    return render();
+  }
+  if (r.usable === false) return refuse(r);
+  if (r.kind === 'toggle') {
+    local.set(r.id, { v: !r.on, until: Date.now() + 2500 });
+    send(`${r.id} ${r.on ? 'off' : 'on'}`);
+    return render();
+  }
+  if (r.kind === 'model') {
+    send(`spawn.${r.type} ${r.name}`);
+    return sv.toast(`Spawning ${r.label}`, { duration: 1400 });
+  }
+  if (r.kind === 'action') {
+    send(r.id);
+    return sv.toast(r.label, { type: 'success', duration: 1200 });
+  }
+  send(`${r.id} ${r.value}`); // a value row: apply it again
+}
+
+function back() {
+  if (stack.length > 1) {
+    stack.pop();
+    render();
+  } else phone.close();
+}
+
+phone.on('pad', (b, repeat) => {
+  if (!state) { if (b === 'b') phone.close(); return; }
+  if (b === 'up') move(-1, repeat);
+  else if (b === 'down') move(1, repeat);
+  else if (b === 'left') change(-1);
+  else if (b === 'right') change(1);
+  else if (b === 'a' && !repeat) select();
+  else if (b === 'b' && !repeat) back();
+});
+
+// ---- VI Menu's files -----------------------------------------------------------------------------
+async function poll() {
+  try {
+    const text = await phone.call('file.read', 'state');
+    if (text == null) {
+      // VI Menu replaces the file in one step; a miss or two is that, more means it isn't there.
+      if (++misses >= 3 || !state) { state = null; stateText = ''; missing(); }
+    } else {
+      misses = 0;
+      if (text !== stateText) {
+        stateText = text;
+        state = JSON.parse(text);
+        render();
+      }
+    }
+  } catch (e) {
+    state = null;
+    stateText = '';
+    missing(/folder does not exist/.test(e.message) ? "ScriptHook VI's shvi folder isn't there." : e.message);
+  }
+  setTimeout(poll, 400);
+}
+
+phone.call('file.read', 'models').then((t) => { if (t) { models = JSON.parse(t); render(); } }).catch(() => {});
+poll();
+</script>
+</body>
+</html>

@@ -12,12 +12,14 @@ mkdir -p dist/dazacode.phone-kit/plugins/PhoneKit
 cp plugin/out/phone-kit.asi dist/dazacode.phone-kit/plugins/
 cp "${CARGO_TARGET_DIR:-host/target}/release/phone-kit-host.exe" dist/dazacode.phone-kit/plugins/PhoneKit/
 cp LICENSE-MIT LICENSE-APACHE NOTICE.md dist/dazacode.phone-kit/
-cp -r examples/dazacode.phone-wallet dist/
-cp LICENSE-MIT LICENSE-APACHE dist/dazacode.phone-wallet/
+for e in dazacode.phone-wallet dazacode.phone-vi-menu; do
+  cp -r "examples/$e" dist/
+  cp LICENSE-MIT LICENSE-APACHE "dist/$e/"
+done
 echo "dist/ ready"
 if [ "$1" = "--install" ]; then
   tasklist | grep -qi vodka.exe && { echo "close the game first"; exit 1; }
   M="D:/Downloads/GTA6 Build/mods"
-  for m in dazacode.phone-kit dazacode.phone-wallet; do rm -rf "$M/$m"; cp -r "dist/$m" "$M/"; done
+  for m in dazacode.phone-kit dazacode.phone-wallet dazacode.phone-vi-menu; do rm -rf "$M/$m"; cp -r "dist/$m" "$M/"; done
   echo "installed into $M"
 fi

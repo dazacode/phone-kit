@@ -1,0 +1,14 @@
+{
+  "spec": 1,
+  "id": "dazacode.phone-vi-menu",
+  "name": "VI Menu on the phone (phone-kit app)",
+  "version": "0.3.0",
+  "description": "VI Menu on the iFruit phone: every page, toggle, value and spawner of the VI Menu mod menu, drawn with shadcn-vi and driven with the d-pad.",
+  "authors": ["dazacode"],
+  "license": "MIT OR Apache-2.0",
+  "kind": "data",
+  "framework": { "id": "vise", "version": ">=0.5.2" },
+  "entry": "scripts/phone_kit/apps/vi-menu/app.json",
+  "requires": { "dazacode.phone-kit": ">=0.3.0", "dazacode.vi-menu": ">=0.3.0" },
+  "builds": ["xbox-1.0.2.1"]
+}

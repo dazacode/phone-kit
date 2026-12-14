@@ -20,7 +20,7 @@ jobs:
           v="${GITHUB_REF_NAME#v}"
           mkdir -p out
           cd dist
-          for m in dazacode.phone-kit dazacode.phone-wallet; do
+          for m in dazacode.phone-kit dazacode.phone-wallet dazacode.phone-vi-menu; do
             7z a -tzip "../out/$m-$v.zip" "$m" > /dev/null
           done
           cd ../out

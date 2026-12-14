@@ -16,7 +16,7 @@ local D = require("ui_kit_draw")
 local N = vise.native
 local phone = vise.gameui.phone
 
-local VERSION = "0.2.1"
+local VERSION = "0.3.0"
 local W, H = 690, 1206
 local RT_FORMAT = 28 -- what Palmshift and vise-trailer allocate with
 local MAX_TILES = 8 -- VISE's limit for added tiles
@@ -41,6 +41,9 @@ local PAD = {
 	{ "DPAD_UP", "up" }, { "DPAD_DOWN", "down" }, { "DPAD_LEFT", "left" }, { "DPAD_RIGHT", "right" },
 	{ "A", "a" }, { "B", "b" }, { "X", "x" }, { "Y", "y" },
 }
+
+local REPEAT_DELAY, REPEAT_EVERY = 0.35, 0.07 -- a held d-pad button repeats, like a menu list
+local held = {} -- d-pad button -> time of its next repeat
 
 local function log(s: string) vise.log("[phone-kit] " .. s) end
 local function to_host(msg) vise.events.emit("phone_kit.to_host", msg) end
@@ -389,9 +392,21 @@ local function tick(dt: number)
 		return
 	end
 	for _, c in BLOCK do call("PAD::DISABLE_CONTROL_ACTION", "i32,u32,b->", 0, c, false) end
-	for _, p in PAD do
+	local t = vise.time.clock()
+	for i, p in PAD do
 		local ok, down = pcall(vise.input.pad_just_pressed, p[1])
-		if ok and down then to_host({ t = "pad", b = p[2] }) end
+		if ok and down then
+			to_host({ t = "pad", b = p[2] })
+			if i <= 4 then held[p[1]] = t + REPEAT_DELAY end
+		elseif i <= 4 and held[p[1]] then
+			local ok2, still = pcall(vise.input.pad_is_down, p[1])
+			if not (ok2 and still) then
+				held[p[1]] = nil
+			elseif t >= held[p[1]] then
+				held[p[1]] = t + REPEAT_EVERY
+				to_host({ t = "pad", b = p[2], r = true })
+			end
+		end
 	end
 	run_queued()
 	local now = vise.time.clock()

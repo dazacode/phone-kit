@@ -33,7 +33,7 @@
   "description": "An open-source framework that adds HTML, CSS and JavaScript apps to the GTA VI iFruit phone, drawn on the handset's own screen.",
   "applicationCategory": "GameApplication",
   "operatingSystem": "Windows",
-  "softwareVersion": "0.2.1",
+  "softwareVersion": "0.3.0",
   "license": "https://opensource.org/licenses/MIT",
   "url": "https://dazacode.github.io/phone-kit/",
   "downloadUrl": "https://github.com/dazacode/phone-kit/releases/latest",
@@ -136,6 +136,19 @@ footer{border-top:1px solid var(--line);padding:36px 0 60px;color:var(--dim);fon
   </div>
 </section>
 
+<section id="vi-menu">
+  <div class="kicker">Example app</div>
+  <div class="two">
+    <div class="shot"><img src="vi-menu.jpg" width="690" height="1206" alt="VI Menu on the GTA VI phone: the Player page of the mod menu with toggles, a value being changed and a locked feature"></div>
+    <div>
+      <h2>A mod menu<br>in your hand.</h2>
+      <p>The VI Menu app puts every page, toggle, value and spawner of the <a href="https://github.com/dazacode/vi-menu">VI Menu</a> mod menu on the phone. It works like a mod menu: up and down move, left and right change a value, A selects, B goes back, and held buttons scroll.</p>
+      <p style="margin-top:16px">VI Menu has no phone-kit code. It writes its menu to a file and reads commands from another, and the app's <code>app.json</code> names those two files. Any mod that does the same can get a phone app.</p>
+      <p style="margin-top:22px"><a href="https://github.com/dazacode/phone-kit/tree/main/examples/dazacode.phone-vi-menu">Read the VI Menu app source</a></p>
+    </div>
+  </div>
+</section>
+
 <section id="shadcn-vi">
   <div class="kicker">shadcn-vi built in</div>
   <div class="two">
@@ -189,6 +202,7 @@ footer{border-top:1px solid var(--line);padding:36px 0 60px;color:var(--dim);fon
       <li>Download <code>dazacode.phone-kit</code> and <code>dazacode.phone-wallet</code> from the latest release.</li>
       <li>Unzip both into your game's <code>mods\</code> folder.</li>
       <li>Run <code>keystone play</code>, open the phone and pick <strong>Wallet</strong>.</li>
+      <li>For the mod menu on the phone, add <code>dazacode.phone-vi-menu</code> with <a href="https://github.com/dazacode/vi-menu">VI Menu</a> 0.3 or newer.</li>
     </ol>
 <pre>&gt; keystone check
 ok   letilav0.vise

@@ -11,9 +11,10 @@ the d-pad or the keyboard. The rest of the phone stays the game's own.
 
 [Website](https://dazacode.github.io/phone-kit/) · [Download](https://github.com/dazacode/phone-kit/releases/latest) · [Write an app](docs/APPS.md) · [Design notes](docs/DESIGN.md)
 
-<p align="center"><img src="docs/images/wallet.jpg" width="300" alt="The Wallet example app, built with shadcn-vi: total balance, cash and bank, deposit and withdraw tabs, amounts and a recent transfer">
-&nbsp;&nbsp;<img src="docs/images/shadcn-vi-gallery.jpg" width="300" alt="shadcn-vi components on the phone: buttons, badges, an alert, list items, tabs, a search field, a switch, a checkbox and a slider"></p>
-<p align="center"><sub>The Wallet example and the shadcn-vi components, rendered by phone-kit at the phone's screen size.</sub></p>
+<p align="center"><img src="docs/images/wallet.jpg" width="260" alt="The Wallet example app, built with shadcn-vi: total balance, cash and bank, deposit and withdraw tabs, amounts and a recent transfer">
+&nbsp;<img src="docs/images/vi-menu.jpg" width="260" alt="VI Menu on the phone: the Player page of the mod menu with toggles, a value being changed and a locked feature">
+&nbsp;<img src="docs/images/shadcn-vi-gallery.jpg" width="260" alt="shadcn-vi components on the phone: buttons, badges, an alert, list items, tabs, a search field, a switch, a checkbox and a slider"></p>
+<p align="center"><sub>The Wallet and VI Menu examples and the shadcn-vi components, rendered by phone-kit at the phone's screen size.</sub></p>
 
 ## Features
 
@@ -30,6 +31,9 @@ the d-pad or the keyboard. The rest of the phone stays the game's own.
   Your own Luau script can answer any other call.
 - **Costs nothing while still.** A new frame is sent only when the page changes. The web view starts
   the first time an app opens, not with the game.
+- **Drives other mods.** An app can read and add to files other mods use, named in its `app.json`.
+  The VI Menu example puts the whole [VI Menu](https://github.com/dazacode/vi-menu) mod menu on the
+  phone this way, with no phone-kit code in VI Menu.
 - **Plays well with other mods.** It needs no port patch and no change to Keystone. It installs as
   ordinary mods next to apps like Palmshift.
 
@@ -47,6 +51,10 @@ the d-pad or the keyboard. The rest of the phone stays the game's own.
 2. Unzip both into your game's `mods\` folder, one folder each.
 3. Run `keystone check`, then `keystone play`.
 4. In the game, open the phone. The **Wallet** tile is on the home screen.
+
+For VI Menu on the phone, also unzip `dazacode.phone-vi-menu-<version>.zip`, with
+[VI Menu](https://github.com/dazacode/vi-menu/releases/latest) 0.3.0 or newer installed. The d-pad
+moves, left and right change values, A selects and B goes back, like any mod menu.
 
 ## Write an app
 

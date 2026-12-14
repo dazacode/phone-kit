@@ -297,7 +297,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1 *host, vise_plugin_info_v1 *info)
 
     *info = (vise_plugin_info_v1){
         sizeof(*info), VISE_ABI_MAJOR, VISE_ABI_MINOR,
-        view("phone-kit", 9), view("0.2.1", 5), view("dazacode", 8)
+        view("phone-kit", 9), view("0.3.0", 5), view("dazacode", 8)
     };
     say(VISE_LOG_INFO, "[phone-kit] plugin ready (keyboard %s); the web host starts with the first app",
         s.have_keys ? "on" : "off");

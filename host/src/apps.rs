@@ -2,7 +2,8 @@
 //! `{"label": "Wallet", "entry": "index.html", "icon": "icon.png"}` (entry and icon optional).
 //! The folder name is the app's id: lowercase letters, digits and `-`.
 
-use std::path::Path;
+use std::collections::HashMap;
+use std::path::{Component, Path, PathBuf};
 
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -14,6 +15,52 @@ struct Manifest {
     entry: Option<String>,
     #[serde(default)]
     icon: Option<String>,
+    #[serde(default)]
+    files: HashMap<String, FileRule>,
+}
+
+/// A file outside phone-kit that an app may use, named in its app.json:
+/// `"files": {"state": {"paths": ["{mods}/some.mod/state.json", "{game}/x/state.json"], "access": "read"}}`.
+/// `{mods}` is the folder VISE is in, `{game}` the folder above it. The first path that exists is used, else
+/// the first whose folder exists.
+#[derive(Deserialize, Clone)]
+pub struct FileRule {
+    pub paths: Vec<String>,
+    pub access: Access,
+}
+
+#[derive(Deserialize, Clone, Copy, PartialEq, Eq, Debug)]
+#[serde(rename_all = "lowercase")]
+pub enum Access {
+    Read,
+    Append,
+    Write,
+}
+
+/// An app's files, resolved: name -> (candidate paths inside the game folder, access).
+pub fn files(root: &Path, id: &str) -> HashMap<String, (Vec<PathBuf>, Access)> {
+    let Some(m) = read(root, id) else { return HashMap::new() };
+    // root is <mods>\<vise>\scripts\phone_kit
+    let Some(mods) = root.parent().and_then(Path::parent).and_then(Path::parent) else { return HashMap::new() };
+    let Some(game) = mods.parent() else { return HashMap::new() };
+    let mut out = HashMap::new();
+    for (name, rule) in m.files {
+        let mut paths = Vec::new();
+        for p in &rule.paths {
+            let p = p.replace("{mods}", &mods.to_string_lossy()).replace("{game}", &game.to_string_lossy());
+            let p = PathBuf::from(p);
+            // Plain paths only: no "..", no other drive, nothing outside the game folder.
+            if p.components().any(|c| matches!(c, Component::ParentDir)) || !p.starts_with(game) {
+                crate::log(format!("apps/{id}: file {name}: {} is outside the game folder, ignored", p.display()));
+                continue;
+            }
+            paths.push(p);
+        }
+        if !paths.is_empty() {
+            out.insert(name, (paths, rule.access));
+        }
+    }
+    out
 }
 
 fn valid_id(id: &str) -> bool {

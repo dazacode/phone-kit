@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 (2026-12-14)
+
+- New example: **VI Menu on the phone** (`dazacode.phone-vi-menu`). Every page, toggle, value and
+  spawner of the [VI Menu](https://github.com/dazacode/vi-menu) mod menu (0.3.0 or newer), drawn with
+  shadcn-vi and driven like a mod menu.
+- Apps can use other mods' files: `files` in `app.json` names them, and `file.read`, `file.append` and
+  `file.write` reach only those, inside the game folder.
+- `phone.raw = true` lets a page move its own cursor; the keyboard then arrives as pad buttons too.
+- A held d-pad button repeats (after 0.35 s, every 0.07 s), and `phone.on('pad', (b, repeat) => ...)`
+  says which presses are repeats.
+
 ## 0.2.1 (2026-12-14)
 
 - Fix: built-in game calls (`money.get`, `money.move`, `clock`, `notify`) failed in game, so the Wallet

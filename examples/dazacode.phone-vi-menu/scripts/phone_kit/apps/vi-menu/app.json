@@ -1,0 +1,19 @@
+{
+  "label": "VI Menu",
+  "entry": "index.html",
+  "icon": "icon.png",
+  "files": {
+    "state": {
+      "paths": ["{mods}/modpapi.scripthook-vi/shvi/vi-menu_state.json", "{game}/shvi/vi-menu_state.json"],
+      "access": "read"
+    },
+    "models": {
+      "paths": ["{mods}/modpapi.scripthook-vi/shvi/vi-menu_models.json", "{game}/shvi/vi-menu_models.json"],
+      "access": "read"
+    },
+    "commands": {
+      "paths": ["{mods}/modpapi.scripthook-vi/shvi/vi-menu_cmd.txt", "{game}/shvi/vi-menu_cmd.txt"],
+      "access": "append"
+    }
+  }
+}
