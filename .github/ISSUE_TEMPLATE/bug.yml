@@ -1,0 +1,24 @@
+name: Bug report
+description: Something in phone-kit doesn't work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead. Screenshots help.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: phone-kit 0.1.0, VISE 0.5.2, VODKA 0.7.1
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: The [phone-kit] lines from mods\letilav0.vise\vise.log, mods\letilav0.vise\phone_kit_host.log, and for a crash the port's crash log.
+      render: text

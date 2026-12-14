@@ -1,0 +1,11 @@
+name: Feature request
+description: A game call, SDK feature or idea for phone-kit
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like
+      description: What it would let an app do, and an example.
+    validations:
+      required: true

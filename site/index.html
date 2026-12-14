@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>phone-kit: web apps for the GTA VI phone (GTA 6 iFruit phone mods)</title>
+<meta name="description" content="phone-kit is a free, open-source framework for GTA VI PC mods that adds HTML, CSS and JavaScript apps to the in-game iFruit phone. Apps get a home-screen tile and draw on the handset in the player's hand. Built on VISE, installs with Keystone.">
+<meta name="keywords" content="GTA 6 phone mod, GTA VI phone mod, GTA 6 iFruit phone, GTA 6 phone apps, GTA 6 mods, GTA VI mods, VISE, VISE Luau, Keystone, VODKA, larp, GTA 6 PC port, WebView2, phone framework">
+<link rel="canonical" href="https://dazacode.github.io/phone-kit/">
+<meta name="theme-color" content="#0b0b0d">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="phone-kit">
+<meta property="og:title" content="phone-kit: web apps for the GTA VI phone">
+<meta property="og:description" content="Add your own HTML apps to the GTA VI iFruit phone. They get a home-screen tile and draw on the handset in the player's hand. Open source.">
+<meta property="og:url" content="https://dazacode.github.io/phone-kit/">
+<meta property="og:image" content="https://dazacode.github.io/phone-kit/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="phone-kit: web apps for the GTA VI phone, with the Wallet example app on a phone">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="phone-kit: web apps for the GTA VI phone">
+<meta name="twitter:description" content="HTML apps on the GTA VI iFruit phone, drawn on the handset. Open source, built on VISE, installs with Keystone.">
+<meta name="twitter:image" content="https://dazacode.github.io/phone-kit/og.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "phone-kit",
+  "description": "An open-source framework that adds HTML, CSS and JavaScript apps to the GTA VI iFruit phone, drawn on the handset's own screen.",
+  "applicationCategory": "GameApplication",
+  "operatingSystem": "Windows",
+  "softwareVersion": "0.1.0",
+  "license": "https://opensource.org/licenses/MIT",
+  "url": "https://dazacode.github.io/phone-kit/",
+  "downloadUrl": "https://github.com/dazacode/phone-kit/releases/latest",
+  "codeRepository": "https://github.com/dazacode/phone-kit",
+  "image": "https://dazacode.github.io/phone-kit/og.png",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "author": { "@type": "Person", "name": "dazacode", "url": "https://github.com/dazacode" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Does phone-kit replace the GTA VI phone?",
+      "acceptedAnswer": { "@type": "Answer", "text": "No. The phone stays the game's own. phone-kit adds tiles to the iFruit home screen and borrows the handset's screen only while one of its apps is open." } },
+    { "@type": "Question", "name": "What do I need to run phone-kit?",
+      "acceptedAnswer": { "@type": "Answer", "text": "A GTA VI PC port such as VODKA or larp on the Xbox Series build 1.0.2.1, VISE 0.5.2 or later, and Windows with the WebView2 runtime. Keystone is the recommended way to install it." } },
+    { "@type": "Question", "name": "How do I make a phone app?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Write a web page with an app.json next to it and ship it as its own mod. The page uses phone.call to ask the game for things like the player's money or the time." } },
+    { "@type": "Question", "name": "Does phone-kit contain game files?",
+      "acceptedAnswer": { "@type": "Answer", "text": "No. phone-kit contains no game files, game code, art or fonts. You need your own game and a port." } }
+  ]
+}
+</script>
+<style>
+:root{--bg:#0b0b0d;--ink:#f2f2f2;--dim:#9a9aa2;--line:#23232a;--accent:#ff2e88;--panel:#131317}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--ink);text-decoration-color:var(--accent);text-underline-offset:3px}
+a:hover{color:var(--accent)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+header.top{display:flex;justify-content:space-between;align-items:center;padding:22px 0;border-bottom:1px solid var(--line)}
+.brand{font-family:Anton,Impact,sans-serif;font-size:26px;letter-spacing:.04em;text-transform:uppercase;text-decoration:none}
+nav a{margin-left:22px;font-weight:600;font-size:15px;text-decoration:none;color:var(--dim)}
+nav a:hover{color:var(--ink)}
+h1,h2{font-family:Anton,Impact,sans-serif;text-transform:uppercase;font-weight:400;letter-spacing:.01em;line-height:.95;margin:0}
+h1{font-size:clamp(52px,9vw,112px);margin:72px 0 20px}
+h1 span{color:var(--accent)}
+h2{font-size:clamp(34px,5vw,54px);margin:0 0 22px}
+h3{font-size:18px;margin:0 0 6px;font-weight:800}
+.lead{font-size:clamp(19px,2.2vw,23px);color:#d6d6dc;max-width:760px;margin:0 0 34px}
+.cta{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:84px}
+.btn{display:inline-block;padding:15px 26px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:14px;text-decoration:none;border:2px solid var(--ink)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#000}
+.btn.primary:hover{background:var(--ink);border-color:var(--ink);color:#000}
+.btn:hover{color:var(--ink)}
+section{padding:72px 0;border-top:1px solid var(--line)}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.cols p,.two p{color:var(--dim);margin:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start}
+code,pre{font-family:"JetBrains Mono",Consolas,monospace;font-size:14px}
+pre{background:var(--panel);border:1px solid var(--line);padding:18px 20px;overflow-x:auto;margin:0;line-height:1.55}
+p code{background:var(--panel);padding:2px 6px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;padding:16px 0 16px 56px;position:relative;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:10px;font-family:Anton,Impact,sans-serif;font-size:34px;color:var(--accent)}
+.steps li:last-child{border-bottom:0}
+table{width:100%;border-collapse:collapse;font-size:16px}
+td{padding:14px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{width:34%;font-weight:600;padding-right:20px}
+td:last-child{color:var(--dim)}
+.kicker{font-weight:800;text-transform:uppercase;letter-spacing:.14em;font-size:13px;color:var(--accent);margin-bottom:14px}
+details{border-bottom:1px solid var(--line);padding:18px 0}
+summary{cursor:pointer;font-weight:600;font-size:18px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";float:right;color:var(--accent);font-weight:800}
+details[open] summary::after{content:"\2013"}
+details p{color:var(--dim);margin:10px 0 0;max-width:760px}
+footer{border-top:1px solid var(--line);padding:36px 0 60px;color:var(--dim);font-size:14px}
+@media (max-width:820px){.cols,.two{grid-template-columns:1fr}nav a{margin-left:14px}h1{margin-top:48px}}
+.shot{display:flex;justify-content:center}.shot img{width:300px;max-width:100%;height:auto;border:10px solid #1a1a1f;border-radius:34px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="./">phone-kit</a>
+  <nav><a href="#how">How it works</a><a href="#start">Get started</a><a href="#apps">Make apps</a><a href="https://github.com/dazacode/phone-kit">GitHub</a></nav>
+</header>
+
+<main>
+<h1>Your apps.<br><span>The GTA VI phone.</span></h1>
+<p class="lead">phone-kit is a free, open-source framework that adds web apps to the in-game iFruit phone. Each app gets a tile on the home screen and draws on the handset in the player's hand. Everything else stays the game's own phone.</p>
+<div class="cta">
+  <a class="btn primary" href="https://github.com/dazacode/phone-kit/releases/latest">Download phone-kit</a>
+  <a class="btn" href="#apps">Make an app</a>
+</div>
+
+<section>
+  <div class="kicker">Example app</div>
+  <div class="two">
+    <div>
+      <h2>Wallet.<br>One page<br>of HTML.</h2>
+      <p>The example app shows your cash and bank balance and moves money between them. It's one web page: two <code>phone.call</code> lines talk to the game, and the d-pad moves between its buttons without a line of input code.</p>
+      <p style="margin-top:22px"><a href="https://github.com/dazacode/phone-kit/tree/main/examples/dazacode.phone-wallet">Read the Wallet source</a></p>
+    </div>
+    <div class="shot"><img src="wallet.jpg" width="690" height="1206" alt="The Wallet app on the GTA VI phone screen: cash and bank cards, deposit and withdraw buttons with the first one focused"></div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="kicker">How it works</div>
+  <h2>Faithful to the phone</h2>
+  <div class="cols">
+    <div><h3>Native tiles</h3><p>Apps sit on the iFruit home screen next to the game's own, through VISE's phone hooks. Open one and it takes over the handset's screen. Close it and the game's screen comes back.</p></div>
+    <div><h3>Web pages</h3><p>Any HTML, CSS and JavaScript, no build step. A hidden WebView2 draws the page, and a new frame goes to the game only when the page changes.</p></div>
+    <div><h3>Game calls</h3><p><code>phone.call</code> asks the game for money, the clock or a notice. Your own Luau script can answer any other call, so an app can do anything VISE can.</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="kicker">Built on what exists</div>
+  <table>
+    <tr><td>VISE</td><td>Runs the runtime script, adds the tiles, loads each frame as a picture and carries messages.</td></tr>
+    <tr><td>Keystone</td><td>Installs phone-kit and each app as ordinary mods. No change to Keystone, no patch to the port.</td></tr>
+    <tr><td>WebView2</td><td>Windows' own browser engine renders the apps. It starts only when the first app opens.</td></tr>
+    <tr><td>Palmshift and vise-trailer</td><td>Worked out how to put a script's screen on the handset. phone-kit uses the same native calls in its own code.</td></tr>
+  </table>
+</section>
+
+<section id="start">
+  <div class="kicker">Get started</div>
+  <div class="two">
+    <ol class="steps">
+      <li>Have a GTA VI PC port with <a href="https://github.com/letilav0/VISE">VISE</a> 0.5.2 or later.</li>
+      <li>Download <code>dazacode.phone-kit</code> and <code>dazacode.phone-wallet</code> from the latest release.</li>
+      <li>Unzip both into your game's <code>mods\</code> folder.</li>
+      <li>Run <code>keystone play</code>, open the phone and pick <strong>Wallet</strong>.</li>
+    </ol>
+<pre>&gt; keystone check
+ok   letilav0.vise
+ok   dazacode.phone-kit
+ok   dazacode.phone-wallet
+
+&gt; keystone play
+[phone-kit] 0.1.0 loaded
+[phone-kit] app wallet on the home screen</pre>
+  </div>
+</section>
+
+<section id="apps">
+  <div class="kicker">For mod creators</div>
+  <div class="two">
+    <div>
+      <h2>If you can make<br>a web page,<br>you can make an app.</h2>
+      <p>Put an <code>app.json</code> and an <code>index.html</code> in <code>scripts/phone_kit/apps/&lt;id&gt;/</code> and ship the folder as a mod. The SDK handles focus, the B button and typing. Render your page outside the game to check it before you test in game.</p>
+      <p style="margin-top:22px"><a href="https://github.com/dazacode/phone-kit/blob/main/docs/APPS.md">The app guide</a></p>
+    </div>
+<pre>&lt;main class="pk-screen"&gt;
+  &lt;h1&gt;Hello&lt;/h1&gt;
+  &lt;button id="t" autofocus&gt;Time?&lt;/button&gt;
+&lt;/main&gt;
+&lt;script&gt;
+  t.onclick = async () =&gt; {
+    const { hour, minute } =
+      await phone.call('clock');
+    phone.call('notify',
+      `It's ${hour}:${minute}`);
+  };
+&lt;/script&gt;</pre>
+  </div>
+</section>
+
+<section>
+  <div class="kicker">FAQ</div>
+  <details><summary>Does phone-kit replace the GTA VI phone?</summary><p>No. The phone stays the game's own. phone-kit adds tiles to the home screen and borrows the handset's screen only while one of its apps is open.</p></details>
+  <details><summary>What do I need?</summary><p>A GTA VI PC port such as VODKA or larp on the Xbox Series build 1.0.2.1, VISE 0.5.2 or later, and Windows with the WebView2 runtime (part of Windows 11). Keystone is the easiest way to install it.</p></details>
+  <details><summary>Will it slow my game down?</summary><p>A still page costs nothing: frames are sent only when the page changes. The web view starts the first time an app opens and uses roughly 300 to 500 MB of memory from then on.</p></details>
+  <details><summary>Can apps reach the internet?</summary><p>No. Apps load only from their own folder, and navigating anywhere else is refused.</p></details>
+  <details><summary>Does it contain game files?</summary><p>No game files, game code, art or fonts. You need your own game and a port.</p></details>
+  <details><summary>Can I contribute?</summary><p>Yes. New game calls, SDK features, apps and docs are all welcome. Open an issue or a pull request on GitHub.</p></details>
+</section>
+</main>
+
+<footer>
+  <p>phone-kit is open source: MIT or Apache-2.0. <a href="https://github.com/dazacode/phone-kit">github.com/dazacode/phone-kit</a> · Also by dazacode: <a href="https://dazacode.github.io/keystone/">Keystone</a>, <a href="https://dazacode.github.io/shadcn-vi/">shadcn-vi</a></p>
+  <p>A community project for single-player use. Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. "Grand Theft Auto", "GTA" and "iFruit" are trademarks of their owners, used here only to say which game this works with.</p>
+</footer>
+</div>
+</body>
+</html>

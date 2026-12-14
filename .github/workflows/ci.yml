@@ -1,0 +1,37 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: host
+      - name: Check the page SDK
+        run: node --check mod/dazacode.phone-kit/scripts/phone_kit/sdk/phone-kit.js
+      - name: Check the manifests
+        run: |
+          for f in mod/*/mod.json examples/*/mod.json examples/*/scripts/phone_kit/apps/*/app.json; do
+            node -e "JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'))" "$f" && echo "ok $f"
+          done
+      - name: Clippy
+        working-directory: host
+        run: cargo clippy --release --locked -- -D warnings
+      - name: Build the plugin and the host, assemble the mods
+        run: sh package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phone-kit-mods
+          path: dist/
