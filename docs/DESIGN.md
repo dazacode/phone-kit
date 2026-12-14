@@ -21,6 +21,14 @@ leak over about 600 swaps (spike/dazacode.phone-frame-test).
 
 So a frame is only sent when the page changed: a still screen costs nothing.
 
+## On the handset
+
+![Palmshift 0.1.1's catalog on the handset in game, VODKA 0.7.1, VISE 0.5.2](images/on-the-handset.jpg)
+
+Palmshift 0.1.1 on stock VODKA 0.7.1 and VISE 0.5.2 (2026-12-13): a script render target swapped
+onto the phone entity, drawn every tick, and given back on close. phone-kit uses the same native
+sequence in its own code; the screen content comes from the web host's frames instead.
+
 ## Parts
 
 | Part | Where | Does |

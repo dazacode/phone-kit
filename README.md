@@ -79,6 +79,9 @@ Ship it as its own mod: kind `data`, framework `vise`, `requires` `dazacode.phon
 | [Web host](host/) | Rust (WebView2) | Renders the open app off screen at 690 x 1206 and writes a JPEG only when the page changed |
 | [Page SDK](mod/dazacode.phone-kit/scripts/phone_kit/sdk/) | JavaScript, CSS | `phone.call`, `phone.on`, `phone.emit`, `phone.close`, focus navigation and a base style |
 
+<p align="center"><img src="docs/images/on-the-handset.jpg" width="420" alt="A script-drawn app on the GTA VI phone in the player's hand: Palmshift's car catalog on the handset's own screen"></p>
+<p align="center"><sub>How a script-drawn app looks on the handset, in game. This one is <a href="https://github.com/Piixell/Palmshift">Palmshift</a>; phone-kit puts its apps on the same screen the same way.</sub></p>
+
 The pieces talk in JSON lines. A frame VISE loads takes about 5 ms, and the spike held a steady
 30 frames a second. [docs/DESIGN.md](docs/DESIGN.md) has the measurements and the protocol.
 
