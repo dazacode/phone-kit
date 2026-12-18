@@ -27,6 +27,9 @@ local CALL_TIMEOUT = 5
 -- the last frames stay alive this long before they are freed, and controls stay blocked this long
 -- after an app closes so the button that closed it does not also reach the phone.
 local SETTLE = 0.5
+-- The handset can leave the hand for a moment while an app is open (a crash, getting out of a vehicle, an animation
+-- that swaps hands): the app waits this long for it before closing.
+local LOST_GRACE = 4.0
 local BLOCK_AFTER = 0.3
 
 -- Controls the phone's own screens and the player react to, taken from the game while an app
@@ -58,13 +61,15 @@ local hello_at = -1
 
 local open_app: string? = nil -- the app on screen
 local opened_at = 0
+local lost_at: number? = nil -- when the handset left the hand, while an app is open
 local closing = false
 local block_until = 0
 local frames = {} -- loaded frames, oldest first: {key, name, seq}
 local unreleased = {} -- picture keys VISE refused to release yet
 local newest_seq = 0
 
-local rt = { id = nil, entity = nil, original = nil, attached = false, confirmed = false, draws = 0, restoring = false }
+local rt: any = { id = nil, entity = nil, original = nil, attached = false, confirmed = false, draws = 0, restoring = false,
+	give_back_at = nil, gave_up = false }
 local calls = {} -- id -> {app, at}: calls waiting for another script's answer
 local queued = {} -- built-in calls to run on the next tick (natives only work inside vise.on_tick)
 
@@ -122,9 +127,20 @@ local function set_screen(e, id) return call("GRAPHICS::_UPDATE_RENDER_TARGET_ON
 
 -- Gives the phone its own screen back and frees ours. True when done (the game can take a few
 -- ticks to report the swap back; until then this is called again).
+local GIVE_BACK_MAX = 2.0 -- seconds the swap back may take before the screen is freed anyway
+
 local function give_back(): boolean
 	if not rt.id then return true end
-	if rt.attached and valid(rt.entity) then
+	local started = rt.give_back_at or vise.time.clock()
+	rt.give_back_at = started
+	-- A handset that left the hand (a crash, a vehicle exit) may never report the swap back: without a limit the
+	-- runtime stayed "closing", blocking the phone's buttons for good.
+	local overdue = vise.time.clock() - started > GIVE_BACK_MAX
+	if overdue and not rt.gave_up then
+		rt.gave_up = true
+		log("the phone's screen didn't swap back in time; freeing ours anyway")
+	end
+	if rt.attached and valid(rt.entity) and not overdue then
 		local now = screen_of(rt.entity)
 		if not rt.restoring and (now == rt.id or now == rt.original or type(now) ~= "number" or now <= 0) then
 			set_screen(rt.entity, rt.original)
@@ -140,7 +156,8 @@ local function give_back(): boolean
 	end
 	if now < rt.settle then return false end
 	call("GRAPHICS::_DEALLOCATE_RENDER_TARGET", "i32->", rt.id)
-	rt = { id = nil, entity = nil, original = nil, attached = false, confirmed = false, draws = 0, restoring = false }
+	rt = { id = nil, entity = nil, original = nil, attached = false, confirmed = false, draws = 0, restoring = false,
+		give_back_at = nil, gave_up = false }
 	return true
 end
 
@@ -157,10 +174,25 @@ local function render(dt: number)
 	local e = handset()
 	if not e then
 		-- The handset can take a moment to reach the hand after the tile is pressed.
-		if not rt.id and vise.time.clock() - opened_at < 1.5 then return end
+		local now = vise.time.clock()
+		if not rt.id and now - opened_at < 1.5 then return end
+		if not lost_at then
+			lost_at = now
+			log("the phone left the hand; waiting for it")
+		end
+		if now - (lost_at :: number) < LOST_GRACE then return end
 		error("the phone is not in the player's hand")
 	end
-	if rt.entity and rt.entity ~= e then error("the phone changed") end
+	if lost_at then
+		log(string.format("the phone is back in the hand (%.1f s)", vise.time.clock() - (lost_at :: number)))
+		lost_at = nil
+	end
+	if rt.entity and rt.entity ~= e then
+		-- the game gave the player a new handset: the old one gets its own screen back, ours goes on the new one
+		if rt.attached and valid(rt.entity) and type(rt.original) == "number" then pcall(set_screen, rt.entity, rt.original) end
+		rt.entity, rt.original, rt.attached, rt.confirmed, rt.draws, rt.restoring = e, nil, false, false, 0, false
+		log("the phone changed; the app moves to the new one")
+	end
 	if not rt.id then
 		local id = call("GRAPHICS::_ALLOCATE_RENDER_TARGET", "i32,i32,i32,b->i32", W, H, RT_FORMAT, false)
 		if type(id) ~= "number" or id <= 0 then error("no render target") end
@@ -217,7 +249,7 @@ local function open(id: string)
 		pcall(vise.gameui.notice, "tip", "phone-kit", "The web host is not running. See phone_kit_host.log.", nil, 5)
 		return
 	end
-	open_app, newest_seq, closing, opened_at = id, 0, false, vise.time.clock()
+	open_app, newest_seq, closing, opened_at, lost_at = id, 0, false, vise.time.clock(), nil
 	to_host({ t = "open", app = id })
 	log("opened " .. id)
 end
