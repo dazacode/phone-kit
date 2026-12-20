@@ -127,8 +127,10 @@ host/target/release/phone-kit-host.exe --vise <folder with scripts/phone_kit> --
 
 ## Limits
 
-- VISE adds at most 8 home-screen tiles, shared with other mods.
-- VISE holds 16 pictures at once; phone-kit uses 3 for frames, plus one per app icon.
+- VISE adds at most 32 home-screen tiles (8 before VISE 0.6.0), shared with other mods.
+- VISE holds 16 pictures at once, shared with other mods. phone-kit uses one per app icon, and an open app keeps
+  3 frames and needs a fourth free picture to load the next. In game, VISE's own UI took 2, so about 10 apps fit
+  before an open app's screen stops updating.
 - The web view uses roughly 300 to 500 MB of memory once an app has been opened.
 - Pages show at 15 to 30 frames a second, which suits apps more than video.
 

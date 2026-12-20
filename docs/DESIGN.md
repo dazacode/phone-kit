@@ -52,9 +52,10 @@ Host to runtime: `{"t":"apps","list":[{"id":...,"label":...,"icon":...}]}`, `{"t
 
 ## Budgets
 
-- VISE holds 16 pictures for all mods together. phone-kit uses one per app icon plus at most
-  three frames. Palmshift uses about nine.
-- VISE's phone takes at most 8 added tiles.
+- VISE holds 16 pictures for all mods together. phone-kit uses one per app icon plus three
+  frames, and a fourth while the next frame loads. Palmshift uses about nine.
+- VISE's phone takes at most 32 added tiles from all mods together (8 before VISE 0.6.0), so with
+  16 pictures, pictures run out first.
 - The script folder watch counts top-level entries (128): phone-kit adds two.
 - WebView2 adds roughly 300-500 MB while an app is open; the host starts on the first open.
 
