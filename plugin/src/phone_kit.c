@@ -15,6 +15,8 @@
 
 #include <vise.h>
 
+#include "paths.h"
+
 #define HOST_EXE L"PhoneKit\\phone-kit-host.exe"
 #define LINE_MAX_BYTES VISE_EVENT_MAX_PAYLOAD_BYTES
 
@@ -59,22 +61,13 @@ static void say(vise_log_level_t level, const char *fmt, ...)
 static int find_dirs(void)
 {
     HMODULE self = NULL;
-    wchar_t *slash;
+    wchar_t module[MAX_PATH];
     if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
                             (LPCWSTR)(void *)&find_dirs, &self))
         return 0;
-    if (!GetModuleFileNameW(self, s.plugins_dir, MAX_PATH) || GetLastError() == ERROR_INSUFFICIENT_BUFFER)
+    if (!GetModuleFileNameW(self, module, MAX_PATH) || GetLastError() == ERROR_INSUFFICIENT_BUFFER)
         return 0;
-    slash = wcsrchr(s.plugins_dir, L'\\');
-    if (!slash)
-        return 0;
-    *slash = 0;
-    wcscpy_s(s.vise_dir, MAX_PATH, s.plugins_dir);
-    slash = wcsrchr(s.vise_dir, L'\\');
-    if (!slash)
-        return 0;
-    *slash = 0;
-    return 1;
+    return split_dirs(module, s.plugins_dir, s.vise_dir, MAX_PATH);
 }
 
 /* Reads the host's stdout and hands each line to Luau (from this thread: emit_event queues it). */
@@ -139,15 +132,17 @@ static int start_host(void)
     if (s.start_failed)
         return 0;
 
-    swprintf(exe, MAX_PATH, L"%ls\\%ls", s.plugins_dir, HOST_EXE);
-    if (GetFileAttributesW(exe) == INVALID_FILE_ATTRIBUTES) {
+    if (!join_path(exe, MAX_PATH, s.plugins_dir, HOST_EXE) || GetFileAttributesW(exe) == INVALID_FILE_ATTRIBUTES) {
         say(VISE_LOG_ERROR, "[phone-kit] the web host is missing: plugins\\%ls", HOST_EXE);
         s.start_failed = 1;
         return 0;
     }
-    swprintf(cmd, sizeof cmd / sizeof cmd[0], L"\"%ls\" --vise \"%ls\" --pid %lu", exe, s.vise_dir,
-             (unsigned long)GetCurrentProcessId());
-    swprintf(logpath, MAX_PATH, L"%ls\\phone_kit_host.log", s.vise_dir);
+    if (!host_command_line(cmd, sizeof cmd / sizeof cmd[0], exe, s.vise_dir, (unsigned long)GetCurrentProcessId())
+        || !join_path(logpath, MAX_PATH, s.vise_dir, L"phone_kit_host.log")) {
+        say(VISE_LOG_ERROR, "[phone-kit] the VISE folder path is too long");
+        s.start_failed = 1;
+        return 0;
+    }
 
     if (!CreatePipe(&in_read, &in_write, &inherit, 0) || !CreatePipe(&out_read, &out_write, &inherit, 0))
         goto fail;

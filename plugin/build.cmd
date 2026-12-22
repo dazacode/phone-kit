@@ -13,5 +13,10 @@ cl /nologo /O2 /W4 /WX /std:c11 /MT /LD /D_CRT_SECURE_NO_WARNINGS ^
   "%HERE%src\phone_kit.c" ^
   /Fo"%HERE%out\\" /Fe"%HERE%out\phone-kit.asi" ^
   /link /DLL kernel32.lib user32.lib || exit /b 1
-del "%HERE%out\phone-kit.exp" "%HERE%out\phone-kit.lib" "%HERE%out\phone_kit.obj" 2>nul
+cl /nologo /O2 /W4 /WX /std:c11 /MT /D_CRT_SECURE_NO_WARNINGS ^
+  "%HERE%tests\paths_test.c" ^
+  /Fo"%HERE%out\\" /Fe"%HERE%out\paths_test.exe" ^
+  /link kernel32.lib shell32.lib || exit /b 1
+"%HERE%out\paths_test.exe" || exit /b 1
+del "%HERE%out\phone-kit.exp" "%HERE%out\phone-kit.lib" "%HERE%out\phone_kit.obj" "%HERE%out\paths_test.obj" 2>nul
 echo built %HERE%out\phone-kit.asi
