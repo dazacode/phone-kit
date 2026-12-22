@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Fix: buttons did not reach an open app when VISE's `vise.input` sees no pad, as with VODKA, which reads a
+  DualSense over HID and hides it from SDL3 (VISE then reads an idle "Xbox 360 Controller"). The app could
+  not be left either, since B never arrived. The runtime now also reads each button through the game's
+  own menu actions (the hashes VISE's ui_kit reads), sampled before it disables them for the tick.
+
 ## 0.3.0 (2026-12-14)
 
 - README and website show VI Menu on the phone in game.
