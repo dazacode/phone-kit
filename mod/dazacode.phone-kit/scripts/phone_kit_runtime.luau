@@ -30,24 +30,54 @@ local SETTLE = 0.5
 local BLOCK_AFTER = 0.3
 
 -- Controls the phone's own screens and the player react to, taken from the game while an app
--- is open (the list Palmshift found).
+-- is open (the list Palmshift found, and GAME_MENU_OPTION: the phone reads the GAME_MENU_* actions).
 local BLOCK = {
 	0x911CB09E, 0x0DC15ADD, 0x6319DB71, 0x4403F97F, 0xB1DA5574, 0x05CA7C52,
 	0xAD7FCC5B, 0x1AF81D9E, 0xA65EBAB4, 0x65F9EC5B, 0x82A9B758, 0xDEB34313,
 	0x43DBF61F, 0x37933367, 0xC7B5340A, 0x308588E6, 0x22A3B800, 0x156F7119,
-	0xD596CFB0, 0x771D6E13, 0x7C0162C0, 0x4CF871D0,
+	0xD596CFB0, 0x771D6E13, 0x7C0162C0, 0x4CF871D0, 0xFBD7B3E6,
 }
+-- Each button with the game's menu actions it drives (GAME_MENU_*, SCRIPT_PAD_*, FRONTEND_*; the hashes VISE's
+-- ui_kit_game reads). They reach the page too: a runner can keep its pad from vise.input (VODKA reads a
+-- DualSense over HID and hides it from SDL3), but the game's own actions see every pad the game sees.
 local PAD = {
-	{ "DPAD_UP", "up" }, { "DPAD_DOWN", "down" }, { "DPAD_LEFT", "left" }, { "DPAD_RIGHT", "right" },
-	{ "A", "a" }, { "B", "b" }, { "X", "x" }, { "Y", "y" },
+	{ "DPAD_UP", "up", { 0x911CB09E, 0x0DC15ADD, 0x6319DB71 } },
+	{ "DPAD_DOWN", "down", { 0x4403F97F, 0xB1DA5574, 0x05CA7C52 } },
+	{ "DPAD_LEFT", "left", { 0xAD7FCC5B, 0x1AF81D9E, 0xA65EBAB4 } },
+	{ "DPAD_RIGHT", "right", { 0x65F9EC5B, 0x82A9B758, 0xDEB34313 } },
+	{ "A", "a", { 0x43DBF61F, 0x37933367, 0xC7B5340A } },
+	{ "B", "b", { 0x308588E6, 0x22A3B800, 0x156F7119 } },
+	{ "X", "x", { 0xFBD7B3E6, 0xA4DB0458, 0x6DB8C62F } },
+	{ "Y", "y", { 0xD596CFB0, 0x771D6E13, 0x7C0162C0 } },
 }
 
 local REPEAT_DELAY, REPEAT_EVERY = 0.35, 0.07 -- a held d-pad button repeats, like a menu list
 local held = {} -- d-pad button -> time of its next repeat
+local game_down: { [string]: boolean }? = nil -- button -> held through the game's actions last tick; nil until sampled
+local said_game_press = false
 
 local function log(s: string) vise.log("[phone-kit] " .. s) end
 local function to_host(msg) vise.events.emit("phone_kit.to_host", msg) end
 local function call(name: string, sig: string, ...) return N.call(name, sig, ...) end
+
+-- Which buttons the game's actions hold now. A disabled action reads as not pressed and stays disabled
+-- into the next tick, and 1.0.2.1 has no IS_DISABLED_CONTROL_* native: BLOCK is enabled for the read, and
+-- the tick disables it again before the game's scripts run.
+local function game_buttons(): { [string]: boolean }
+	for _, c in BLOCK do call("PAD::ENABLE_CONTROL_ACTION", "i32,u32->", 0, c) end
+	local now = {}
+	for _, p in PAD do
+		for _, h in p[3] do
+			local ok, down = pcall(call, "PAD::IS_CONTROL_PRESSED", "i32,u32->b", 0, h)
+			if ok and down == true then
+				now[p[1]] = true
+				break
+			end
+		end
+	end
+	return now
+end
+
 local function valid(e) return type(e) == "string" and N.handle_valid(e) end
 
 -- ---- state ----------------------------------------------------------------------------
@@ -217,7 +247,7 @@ local function open(id: string)
 		pcall(vise.gameui.notice, "tip", "phone-kit", "The web host is not running. See phone_kit_host.log.", nil, 5)
 		return
 	end
-	open_app, newest_seq, closing, opened_at = id, 0, false, vise.time.clock()
+	open_app, newest_seq, closing, opened_at, game_down = id, 0, false, vise.time.clock(), nil
 	to_host({ t = "open", app = id })
 	log("opened " .. id)
 end
@@ -368,6 +398,10 @@ local function tick(dt: number)
 		if open_app then close("game not available") end
 		return
 	end
+	-- The press that opened the app is still held on its first tick: no edge until the first sample.
+	local game_now = if open_app and not closing then game_buttons() else {}
+	local game_was = game_down or game_now
+	game_down = if open_app and not closing then game_now else nil
 	local polled = {}
 	for tile, id in tile_app do
 		local n = phone.app_poll(tile) -- always read, so a press while closing is not kept for later
@@ -395,12 +429,17 @@ local function tick(dt: number)
 	local t = vise.time.clock()
 	for i, p in PAD do
 		local ok, down = pcall(vise.input.pad_just_pressed, p[1])
-		if ok and down then
+		local by_game = game_now[p[1]] == true and not game_was[p[1]]
+		if by_game and not (ok and down) and not said_game_press then
+			said_game_press = true
+			log("buttons come through the game's controls (vise.input saw no press)")
+		end
+		if (ok and down) or by_game then
 			to_host({ t = "pad", b = p[2] })
 			if i <= 4 then held[p[1]] = t + REPEAT_DELAY end
 		elseif i <= 4 and held[p[1]] then
 			local ok2, still = pcall(vise.input.pad_is_down, p[1])
-			if not (ok2 and still) then
+			if not ((ok2 and still) or game_now[p[1]]) then
 				held[p[1]] = nil
 			elseif t >= held[p[1]] then
 				held[p[1]] = t + REPEAT_EVERY
