@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Fix: with VISE at the root of a drive (`S:\plugins\phone-kit.asi`, as a runner that maps a drive
+  letter to its folder has it), the web host got `--vise S:`, which Windows reads as the current folder
+  on drive S, and stopped with "S: has no scripts folder". The VISE folder is now `S:\`, its trailing
+  backslash is doubled inside the quoted argument, and the host's log path has no doubled separator.
+  Path building is in `plugin/src/paths.h`, tested by `plugin/tests/paths_test.c`, which `build.cmd`
+  runs.
+- Fix (#3): with the runner at or right below a drive root (`E:\VODKA`, `S:\`), every file an app named
+  in `app.json` was dropped. `{mods}` and `{game}` now stop at the drive root, which then bounds the
+  paths; `..`, other drives and paths outside it are still refused. Tested in the host's unit tests.
+- `plugin/build-xwin.sh` builds the plugin and the test on Linux with clang-cl and the MSVC CRT and
+  Windows SDK from cargo-xwin, and runs the test under `$WINE` when it is set.
+
 ## 0.3.0 (2026-12-14)
 
 - README and website show VI Menu on the phone in game.
