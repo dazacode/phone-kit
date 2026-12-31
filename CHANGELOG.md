@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fix: the phone's buttons stayed blocked, and no app opened again, when the handset disappeared while an
+  app was open or closing (for example when getting into a vehicle). The runtime waited for a handset that
+  was gone to report its screen back.
+
 ## 0.3.0 (2026-12-14)
 
 - README and website show VI Menu on the phone in game.
