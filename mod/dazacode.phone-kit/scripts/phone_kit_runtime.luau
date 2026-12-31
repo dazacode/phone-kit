@@ -28,6 +28,7 @@ local CALL_TIMEOUT = 5
 -- after an app closes so the button that closed it does not also reach the phone.
 local SETTLE = 0.5
 local BLOCK_AFTER = 0.3
+local RESTORE_EVERY = 0.2 -- while the handset still shows our screen, it is asked to swap back this often
 
 -- Controls the phone's own screens and the player react to, taken from the game while an app
 -- is open (the list Palmshift found).
@@ -120,18 +121,30 @@ end
 local function screen_of(e) return call("HUD::_GET_ENTITY_RENDER_TARGET_ID", "h,i32->i32", e, 0) end
 local function set_screen(e, id) return call("GRAPHICS::_UPDATE_RENDER_TARGET_ON_ENTITY", "h,i32,i32->i32", e, 0, id) end
 
+-- True once the handset no longer shows our screen. A handle stays valid after its handset is gone (getting
+-- into a vehicle, a crash), and then no screen can be read from it: waiting for the swap back never ended.
+local function detached(): boolean
+	if not rt.attached or not valid(rt.entity) then return true end
+	if call("ENTITY::DOES_ENTITY_EXIST", "h->b", rt.entity) == false then return true end
+	local now = screen_of(rt.entity)
+	local clock = vise.time.clock()
+	local first = not rt.restoring and (now == rt.original or type(now) ~= "number" or now <= 0)
+	if first or (now == rt.id and clock >= (rt.retry_at or 0)) then
+		set_screen(rt.entity, rt.original)
+		rt.restoring, rt.retry_at = true, clock + RESTORE_EVERY
+		now = screen_of(rt.entity)
+	end
+	-- Any other screen will do: the game may have put one of its own there, which is not ours to replace.
+	return type(now) == "number" and now > 0 and now ~= rt.id
+end
+
 -- Gives the phone its own screen back and frees ours. True when done (the game can take a few
 -- ticks to report the swap back; until then this is called again).
 local function give_back(): boolean
 	if not rt.id then return true end
-	if rt.attached and valid(rt.entity) then
-		local now = screen_of(rt.entity)
-		if not rt.restoring and (now == rt.id or now == rt.original or type(now) ~= "number" or now <= 0) then
-			set_screen(rt.entity, rt.original)
-			rt.restoring = true
-			now = screen_of(rt.entity)
-		end
-		if rt.restoring and now ~= rt.original then return false end
+	if not detached() then
+		rt.settle = nil
+		return false
 	end
 	local now = vise.time.clock()
 	if not rt.settle then
@@ -373,7 +386,8 @@ local function tick(dt: number)
 		local n = phone.app_poll(tile) -- always read, so a press while closing is not kept for later
 		if type(n) == "number" and n > 0 then polled[id] = true end
 	end
-	if closing or vise.time.clock() < block_until then
+	-- Not for as long as closing takes: that depends on the handset, and the player needs the controls back.
+	if vise.time.clock() < block_until then
 		for _, c in BLOCK do call("PAD::DISABLE_CONTROL_ACTION", "i32,u32,b->", 0, c, false) end
 	end
 	if closing then
