@@ -18,7 +18,7 @@ local phone = vise.gameui.phone
 
 local VERSION = "0.3.0"
 local W, H = 690, 1206
-local RT_FORMAT = 28 -- what Palmshift and vise-trailer allocate with
+local RT_FORMAT = 29 -- R8G8B8A8_UNORM_SRGB, like the phone's own screen; with 28 pages look washed out on Tequila
 local MAX_TILES = 8 -- VISE's limit for added tiles
 local KEEP_FRAMES = 2 -- frames kept loaded behind the newest
 local WARM_DRAWS = 3 -- draws into a new render target before it goes on the handset
